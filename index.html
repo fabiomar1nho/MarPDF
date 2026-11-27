@@ -50,6 +50,32 @@ try{
 @media (prefers-reduced-motion:reduce){#splash,#splash *{animation:none!important;transition:none!important}}
 html.sp-lock,html.sp-lock body{overflow:hidden}
 </style>
+<style id="pe-css">
+/* Editar PDF */
+#peO{position:absolute;inset:0;user-select:none;-webkit-user-select:none}
+#peO.m-draw,#peO.m-hl{touch-action:none;cursor:crosshair}
+#peO.m-text{cursor:text}
+#peO .pa{position:absolute;pointer-events:none}
+#peO.m-sel .pa,#peO.m-text .pa,#peO.m-edit .pa{pointer-events:auto}
+#peO .pa.sel{outline:2px dashed #FDD405;outline-offset:2px}
+#peO .pa-text{font-family:Helvetica,Arial,sans-serif;line-height:1.2;white-space:pre;min-width:1ch;outline:none;user-select:text;-webkit-user-select:text;cursor:text}
+#peO .pa-text.sel{outline:2px dashed #FDD405;outline-offset:2px}
+#peO .pa-img{-webkit-user-drag:none}
+#peS{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#peO.m-sel #peS .hit,#peO.m-text #peS .hit,#peO.m-edit #peS .hit{pointer-events:stroke}
+#peO .pc{position:absolute;pointer-events:none;border-radius:2px}
+#peO.m-edit .pc{pointer-events:auto;cursor:pointer;outline:1px dashed rgba(253,212,5,.6)}
+#peO.m-edit .pc:hover{outline:2px dashed #FDD405;background:rgba(253,212,5,.2)}
+#peO.m-edit{cursor:default}
+#peS .pa-d.sel{filter:drop-shadow(0 0 3px #FDD405)}
+#peK{position:absolute;pointer-events:none;z-index:5}
+#peK .ph{position:absolute;pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#FDD405;color:#001561;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;touch-action:none;cursor:grab;user-select:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#peK .ph[data-act=mv]{left:-18px;top:-18px}
+#peK .ph[data-act=del]{right:-18px;top:-18px;background:#e11d48;color:#fff;cursor:pointer}
+#peK .ph[data-act=rs]{right:-18px;bottom:-18px;cursor:nwse-resize}
+body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.drag-ghost{border-radius:12px;overflow:hidden}
+</style>
 <style type="text/tailwindcss">
 @layer components{
  .sb{@apply flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold text-center active:scale-95 transition}
@@ -122,6 +148,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
       <button onclick="openHelp({})" aria-label="Central de Ajuda" title="Central de Ajuda"
   class="flex items-center justify-center bg-transparent border-0 p-0 rounded-none hover:opacity-75 transition-opacity">
   <i class="fa-solid fa-circle-question"></i> </button>
+      <button onclick="openHelp({scroll:1})" aria-label="Como adicionar à tela inicial" title="Como adicionar à tela inicial"
+  class="flex items-center justify-center bg-transparent border-0 p-0 rounded-none opacity-80 hover:opacity-100 transition-opacity">
+  <i class="fa-solid fa-mobile-screen-button"></i> </button>
       
       <!-- Elementos ocultos mantidos caso o JavaScript procure por eles para evitar erros -->
       <div class="hidden">
@@ -135,10 +164,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   <div id="mm" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 py-3 max-h-[75vh] overflow-y-auto"></div>
 </header>
 
-<main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1">
+<main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 flex flex-col">
 
-<div id="home">
-  <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+<div id="home" class="flex-1 flex items-center justify-center">
+  <div id="grid" class="w-full max-w-4xl mx-auto flex flex-wrap justify-center gap-3"></div>
 </div>
 <div id="bc" class="hidden mb-5 flex flex-wrap items-center gap-3 text-sm">
   <button class="btn2 !min-h-[44px] px-3" onclick="go('home')" title="Voltar ao Menu Principal"> <i class="fa-solid fa-arrow-left"></i></button>
@@ -260,7 +289,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   <label class="dz" id="mgD"><i class="fa-solid fa-cloud-arrow-up text-3xl"></i><span>Arraste PDFs aqui ou toque para escolher</span><input id="mgIn" type="file" accept="application/pdf" multiple hidden></label>
   <div id="mgL" class="space-y-2"></div>
   <div><label class="lb">Nome do arquivo final</label><input id="mgN" class="inp" value="unificado"></div>
-  <button id="mgGo" class="btn w-full"><i class="fa-solid fa-link"></i> Unificar e baixar</button>
+  <div class="flex flex-col sm:flex-row gap-2">
+    <button id="mgPv" class="btn2 flex-1" onclick="mgPreview()"><i class="fa-solid fa-eye"></i> Pré-visualizar documento final</button>
+    <button id="mgGo" class="btn flex-1"><i class="fa-solid fa-link"></i> Unificar e baixar</button>
+  </div>
+  <div id="mgOv" class="hidden fixed inset-0 !mt-0 z-[45] bg-slate-900 text-white flex flex-col">
+    <div class="flex items-center justify-between gap-3 p-3">
+      <div class="min-w-0"><b class="block">Documento final</b><span id="mgOvS" class="block text-xs text-slate-300" role="status"></span></div>
+      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="mgPvClose()" aria-label="Fechar pré-visualização"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="px-3"><div class="h-1.5 rounded-full bg-white/15 overflow-hidden"><div id="mgOvB" class="h-full bg-[#2af8fc] transition-all" style="width:0%"></div></div></div>
+    <div id="mgOvL" class="flex-1 min-h-0 overflow-y-auto p-3 grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-3 content-start"></div>
+    <div class="p-3 flex gap-2">
+      <button class="btn2 flex-1 !min-h-[52px]" onclick="mgPvClose()">← Ajustar ordem</button>
+      <button id="mgOvGo" class="btn flex-1 !min-h-[52px]"><i class="fa-solid fa-link"></i> Unificar e baixar</button>
+    </div>
+  </div>
 </section>
 
 <section id="t-split" class="tool card hidden">
@@ -268,13 +312,15 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   <label class="dz" id="spD"><i class="fa-solid fa-cloud-arrow-up text-3xl"></i><span>Arraste um PDF aqui ou toque para escolher</span><input id="spIn" type="file" accept="application/pdf" hidden></label>
   <p id="spInfo" class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">Nenhum arquivo selecionado.</p>
   <div><label class="lb">Páginas a extrair (ex.: 1-3, 5, 8-10; “8-” vai até o fim)</label><input id="spR" class="inp" placeholder="1-3, 5, 8-10"></div>
+  <p id="spMsg" class="text-sm" role="status"></p>
+  <div id="spPv" class="hidden space-y-2"><b id="spPvT" class="text-sm block"></b><div id="spPvG" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2"></div></div>
   <div><label class="lb">Nome do novo PDF</label><input id="spN" class="inp" placeholder="extraido"></div>
   <button id="spGo" class="btn w-full"><i class="fa-solid fa-scissors"></i> Extrair e baixar</button>
 </section>
 
 <section id="t-organize" class="tool card hidden">
   <h2 class="text-xl font-bold"><i class="fa-solid fa-table-cells-large text-[#2af8fc]"></i> Editor visual de páginas</h2>
-  <p class="text-sm text-slate-500 dark:text-slate-400">Arraste pela alça <i class="fa-solid fa-grip"></i> (mouse ou toque) para reordenar. O selo mostra a nova posição e a página original.</p>
+  <p class="text-sm text-slate-500 dark:text-slate-400">Arraste pela alça <i class="fa-solid fa-grip"></i> (ou, no computador, pela própria miniatura) para reordenar: a página flutua sob o cursor até ser solta. ⟳ gira e 🗑 exclui. O selo mostra a nova posição e a página original.</p>
   <label class="dz" id="ogD"><i class="fa-solid fa-cloud-arrow-up text-3xl"></i><span>Arraste um PDF aqui ou toque para escolher</span><input id="ogIn" type="file" accept="application/pdf" hidden></label>
   <p id="ogP" class="text-sm font-semibold text-indigo-600 dark:text-indigo-300"></p>
   <div id="ogG" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
@@ -332,6 +378,75 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   <div id="cmR" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 text-sm" role="status"></div>
 </section>
 
+<section id="t-edit" class="tool card hidden">
+  <h2 class="text-xl font-bold"><i class="fa-solid fa-pen-to-square text-indigo-500"></i> Editar PDF</h2>
+  <div id="peUp" class="space-y-3">
+    <label class="dz" id="peZ"><i class="fa-solid fa-cloud-arrow-up text-3xl"></i><span>Arraste um PDF aqui ou toque para escolher</span><input id="peIn" type="file" accept="application/pdf" hidden></label>
+    <p class="text-xs text-slate-500 dark:text-slate-400">Clique diretamente nos textos e imagens da página para editá-los, movê-los ou apagá-los, e adicione textos, imagens, assinaturas, realces e desenhos. Ao editar um texto existente, o original é coberto com a cor do fundo e o novo texto é escrito por cima: o conteúdo antigo continua dentro do arquivo, então não use esta ferramenta para ocultar dados sigilosos.</p>
+  </div>
+  <div id="peUI" class="hidden space-y-3">
+    <div class="sticky top-[72px] z-20 -mx-2 px-2 py-2 space-y-2 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+      <div id="peTools" class="flex flex-wrap gap-2">
+        <button class="btn2 peT !min-h-[44px] !px-3 text-sm" data-t="edit" onclick="peTool('edit')"><i class="fa-solid fa-i-cursor"></i> Editar conteúdo</button>
+        <button class="btn2 peT !min-h-[44px] !px-3 text-sm" data-t="sel" onclick="peTool('sel')"><i class="fa-solid fa-arrow-pointer"></i> Selecionar</button>
+        <button class="btn2 peT !min-h-[44px] !px-3 text-sm" data-t="text" onclick="peTool('text')"><i class="fa-solid fa-font"></i> Texto</button>
+        <button class="btn2 peT !min-h-[44px] !px-3 text-sm" data-t="hl" onclick="peTool('hl')"><i class="fa-solid fa-highlighter"></i> Realçar</button>
+        <button class="btn2 peT !min-h-[44px] !px-3 text-sm" data-t="draw" onclick="peTool('draw')"><i class="fa-solid fa-pencil"></i> Desenhar</button>
+        <button class="btn2 !min-h-[44px] !px-3 text-sm" onclick="peImg.click()"><i class="fa-solid fa-image"></i> Imagem</button>
+        <button class="btn2 !min-h-[44px] !px-3 text-sm" onclick="sgOpen()"><i class="fa-solid fa-signature"></i> Assinatura</button>
+        <input id="peImg" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <label class="flex items-center gap-2">Cor <input id="peCol" type="color" value="#000000" class="w-10 h-9 rounded cursor-pointer bg-transparent"></label>
+        <label id="peSzW" class="hidden items-center gap-2"><span id="peSzL">Tamanho</span><input id="peSz" type="range" min="8" max="96" value="16" class="w-28"><b id="peSzV">16</b></label>
+        <span class="flex items-center gap-1 ml-auto">
+          <button class="ib" onclick="peUndo()" aria-label="Desfazer" title="Desfazer (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i></button>
+          <button class="ib" onclick="peDel(PE.sel)" aria-label="Excluir item selecionado" title="Excluir selecionado"><i class="fa-solid fa-trash text-rose-500"></i></button>
+          <button class="ib" onclick="peZoom(-.25)" aria-label="Diminuir zoom"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+          <button class="ib" onclick="peZoom(.25)" aria-label="Aumentar zoom"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+        </span>
+      </div>
+      <div id="peFmt" class="hidden flex-wrap items-center gap-2 text-xs">
+        <select id="peFf" class="inp !w-auto !min-h-[40px]" aria-label="Fonte" onchange="peFmt('ff',this.value)"><option value="helv">Helvetica</option><option value="times">Times</option><option value="courier">Courier</option></select>
+        <button class="ib" id="peB" onclick="peFmt('b')" aria-label="Negrito"><b>B</b></button>
+        <button class="ib" id="peI" onclick="peFmt('i')" aria-label="Itálico"><span class="italic font-semibold">I</span></button>
+        <button class="ib" id="peU" onclick="peFmt('un')" aria-label="Sublinhado"><u>U</u></button>
+        <button class="ib" data-al="left" onclick="peFmt('al','left')" aria-label="Alinhar à esquerda"><i class="fa-solid fa-align-left"></i></button>
+        <button class="ib" data-al="center" onclick="peFmt('al','center')" aria-label="Centralizar"><i class="fa-solid fa-align-center"></i></button>
+        <button class="ib" data-al="right" onclick="peFmt('al','right')" aria-label="Alinhar à direita"><i class="fa-solid fa-align-right"></i></button>
+      </div>
+      <div class="flex items-center justify-center gap-2 text-sm">
+        <button class="ib" onclick="peGo(PE.page-1)" aria-label="Página anterior"><i class="fa-solid fa-chevron-left"></i></button>
+        <span>Página</span><input id="pePg" type="number" min="1" value="1" class="inp !w-16 !min-h-[36px] text-center"><span>de <b id="peTot"></b></span>
+        <button class="ib" onclick="peGo(PE.page+1)" aria-label="Próxima página"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </div>
+    <p id="peHint" class="text-xs text-slate-500 dark:text-slate-400" role="status"></p>
+    <div id="peW" class="overflow-x-auto rounded-xl bg-slate-100 dark:bg-slate-900 p-2">
+      <div id="peSt" class="relative mx-auto" style="width:fit-content"><canvas id="peC" class="block bg-white shadow-lg"></canvas><div id="peO" class="m-sel"></div></div>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div><label class="lb" for="peN">Nome do arquivo</label><input id="peN" class="inp"></div>
+      <div class="flex items-end gap-2"><button id="peGo" class="btn flex-1 !min-h-[52px]"><i class="fa-solid fa-file-arrow-down"></i> Baixar PDF editado</button><button class="btn2 !min-h-[52px]" onclick="peClose()">Abrir outro</button></div>
+    </div>
+  </div>
+  <div id="sgM" class="hidden fixed inset-0 !mt-0 z-[50] bg-black/70 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 w-full max-w-xl space-y-3">
+      <div class="flex items-center justify-between"><b>Desenhe sua assinatura</b><button class="ib" onclick="sgClose()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+      <canvas id="sgC" width="800" height="320" class="w-full rounded-xl bg-white" style="touch-action:none;aspect-ratio:800/320;cursor:crosshair"></canvas>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs">Cor:</span>
+        <button class="w-9 h-9 rounded-full border-2 border-slate-300" style="background:#111111" onclick="sgCol('#111111')" aria-label="Preto"></button>
+        <button class="w-9 h-9 rounded-full border-2 border-slate-300" style="background:#0b3d91" onclick="sgCol('#0b3d91')" aria-label="Azul"></button>
+        <span class="flex-1"></span>
+        <button id="sgLast" class="btn2 hidden !min-h-[44px]" onclick="sgUseLast()">Usar a última</button>
+        <button class="btn2 !min-h-[44px]" onclick="sgClear()">Limpar</button>
+        <button class="btn !min-h-[44px]" onclick="sgOk()">Usar assinatura</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="t-help" class="tool card hidden">
   <h2 class="text-2xl font-bold"><i class="fa-solid fa-circle-question text-[#2af8fc]"></i> Como podemos ajudar?</h2>
   <input id="hq" class="inp" type="search" placeholder="Digite sua dúvida..." aria-label="Digite sua dúvida" oninput="HF.q=this.value;helpDraw()">
@@ -352,27 +467,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 </section>
 </main>
 
-<footer class="mt-0 py-2 pb- 2 text-center text-sm text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800">
-  <p class="flex flex-wrap justify-center items-center gap-2 mt-0">
-    <button class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium transition-colors" onclick="openHelp({})">
-      Central de Ajuda
-    </button>
-    <button class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium transition-colors" onclick="openHelp({scroll:1})">
-      📱 Como adicionar à tela inicial
-    </button>
-    <button class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium transition-colors" onclick="openHelp({q:'internet'})">
-      Internet e conectividade
-    </button>
-  </p>
-</footer>
-
   <!-- Redes Sociais e Copyright -->
   <div class="flex flex-wrap items-center justify-center gap-5 mt-0 pt-2 pb-4 text-xs">
     <a href="https://github.com/fabiomar1nho" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-slate-800 dark:hover:text-white transition-colors">
       <i class="fa-brands fa-github text-sm"></i> GitHub
     </a>
     <span class="text-slate-300 dark:text-slate-700">•</span>
-    <a href="https://www.instagram.com/fabio_mar1nho/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-pink-600 dark:hover:text-pink-400 transition-colors">
+    <a href="https://www.instagram.com/mar1nhodev/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-pink-600 dark:hover:text-pink-400 transition-colors">
       <i class="fa-brands fa-instagram text-sm"></i> Instagram
     </a>
     <span class="text-slate-300 dark:text-slate-700">•</span>
@@ -424,12 +525,13 @@ const TOOLS=[
  ['merge','object-group','Juntar PDFs','Una vários arquivos em um só, na ordem que você escolher.','from-orange-400 to-amber-600','Juntar'],
  ['split','scissors','Dividir / Extrair','Extraia páginas por intervalos como 1-3, 5, 8-10.','from-emerald-500 to-teal-600','Dividir'],
  ['organize','table-cells-large','Organizar páginas','Reordene, gire e exclua páginas com miniaturas reais.','from-sky-500 to-blue-600','Organizar'],
+ ['edit','pen-to-square','Editar PDF','Edite textos e imagens do PDF, adicione assinaturas e desenhos.','from-cyan-500 to-blue-600','Editar'],
  ['image','image','Imagens para PDF','Converta PNG, JPG e WEBP com folha, orientação e margens.','from-violet-500 to-purple-700','Imagens'],
  ['print','print','Preparar para impressão','Padronize A4 ou Carta, escala e margens de segurança.','from-indigo-500 to-fuchsia-600','Impressão'],
  ['pdf2img','file-image','PDF para imagens','Converta páginas do PDF em PNG ou JPG, com ZIP opcional.','from-pink-500 to-rose-600','PDF→Img'],
  ['compress','file-zipper','Comprimir PDF','Reduza o tamanho e veja a economia real antes de baixar.','from-teal-500 to-cyan-600','Comprimir']
 ];
-$('grid').innerHTML=TOOLS.map(t=>`<button onclick="go('${t[0]}')" class="group bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 active:scale-95 transition duration-300 flex flex-col items-center text-center gap-3 min-h-[210px]"><span class="w-20 h-20 rounded-2xl bg-gradient-to-br ${t[4]} text-white text-4xl flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:rotate-3 transition duration-300"><i class="fa-solid fa-${t[1]}"></i></span><span class="text-lg font-extrabold">${t[2]}</span><span class="text-sm text-slate-500 dark:text-slate-400">${t[3]}</span><span data-av="${t[0]}"></span></button>`).join('');
+$('grid').innerHTML=TOOLS.map(t=>`<button onclick="go('${t[0]}')" class="group w-full sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm hover:shadow-xl hover:-translate-y-1 active:scale-95 transition duration-300 flex flex-col items-center text-center gap-2 min-h-[165px]"><span class="w-14 h-14 rounded-xl bg-gradient-to-br ${t[4]} text-white text-2xl flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:rotate-3 transition duration-300"><i class="fa-solid fa-${t[1]}"></i></span><span class="text-base font-extrabold leading-tight">${t[2]}</span><span class="text-xs text-slate-500 dark:text-slate-400">${t[3]}</span><span data-av="${t[0]}"></span></button>`).join('');
 const MAIN=['scan','merge','split'];
 const nvBtn=(id,ic,l)=>`<button class="nv" data-t="${id}" onclick="go('${id}')"><i class="fa-solid fa-${ic} text-xs"></i>${l}</button>`;
 $('tabs').innerHTML=nvBtn('home','house','Início')+TOOLS.filter(t=>MAIN.includes(t[0])).map(t=>nvBtn(t[0],t[1],t[5])).join('')+
@@ -449,11 +551,15 @@ function go(id){
     if(S.sc.length&&!scSaved&&!confirm('Sair do scanner? As páginas digitalizadas e ainda não salvas serão descartadas.'))return;
     resetScanner();
   }
+  if(cur==='edit'&&id!=='edit'){
+    if(PE.dirty&&!confirm('Sair do editor? As edições que ainda não foram baixadas serão descartadas.'))return;
+    peReset();
+  }
   cur=id;const h=id==='home';
   $('home').classList.toggle('hidden',!h);$('bc').classList.toggle('hidden',h);$('bcH').classList.toggle('hidden',id==='help'||id==='scan');
   document.querySelectorAll('.tool').forEach(s=>s.classList.toggle('hidden',s.id!=='t-'+id));
   document.querySelectorAll('.nv:not(#mb),.mi').forEach(b=>b.classList.toggle('on',b.dataset.t===id));$('mb').classList.toggle('on',TOOLS.some(t=>t[0]===id&&!MAIN.includes(t[0])));mclose();mtoggle(false);
-  if(!h)$('bcT').textContent=id==='help'?'Central de Ajuda':TOOLS.find(t=>t[0]===id)[2];
+  if(!h&&$('bcT'))$('bcT').textContent=id==='help'?'Central de Ajuda':TOOLS.find(t=>t[0]===id)[2];
   window.scrollTo(0,0);
 }
 go('home');
@@ -502,16 +608,46 @@ function mv(k,i,d){const a=S[k],j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[
 function del(k,i){S[k].splice(i,1);R[k]()}
 function rot(i){S.og[i].rot=((S.og[i].rot||0)+90)%360;R.og()}
 let D=null;
-document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(!h)return;const t=h.closest('[data-k]');D={k:t.dataset.k,i:+t.dataset.i};t.classList.add('opacity-50');e.preventDefault()});
-document.addEventListener('pointermove',e=>{if(!D)return;document.querySelectorAll('.tg').forEach(x=>x.classList.remove('tg'));const t=document.elementFromPoint(e.clientX,e.clientY);const c=t&&t.closest('[data-k]');if(c&&c.dataset.k===D.k)c.classList.add('tg')});
-function endDrag(e){
-  if(!D)return;const d=D;D=null;
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+/* a cópia flutuante acompanha o ponteiro até o item ser solto */
+function dragGhost(el,e){
+  const r=el.getBoundingClientRect(),g=el.cloneNode(true);
+  g.removeAttribute('data-k');g.removeAttribute('data-i');g.removeAttribute('id');
+  g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+  g.classList.remove('opacity-50','tg');g.classList.add('drag-ghost');
+  g.style.cssText=`position:fixed;left:0;top:0;width:${r.width}px;height:${r.height}px;margin:0;z-index:9999;pointer-events:none;opacity:.92;box-shadow:0 18px 40px rgba(0,0,0,.5);transition:none;will-change:transform`;
+  document.body.appendChild(g);
+  return {g,ox:e.clientX-r.left,oy:e.clientY-r.top};
+}
+function ghostMove(e){D.gh.g.style.transform=`translate(${e.clientX-D.gh.ox}px,${e.clientY-D.gh.oy}px) rotate(3deg) scale(1.06)`}
+function dragClean(){document.querySelectorAll('.tg').forEach(x=>x.classList.remove('tg'));if(D&&D.gh)D.gh.g.remove();document.body.classList.remove('dragging')}
+document.addEventListener('pointerdown',e=>{
+  if(D||e.button>0)return;
+  const h=e.target.closest('[data-h]');let t=h?h.closest('[data-k]'):null;
+  if(!t&&e.pointerType==='mouse'&&!e.target.closest('button,a,input,select,textarea,[contenteditable]')){ /* no computador, também dá para arrastar pela própria miniatura */
+    const th=e.target.closest('.th[data-k],.row[data-k]');if(th)t=th;
+  }
+  if(!t)return;
+  D={k:t.dataset.k,i:+t.dataset.i,el:t,gh:dragGhost(t,e)};
+  t.classList.add('opacity-50');document.body.classList.add('dragging');ghostMove(e);e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{
+  if(!D)return;
+  ghostMove(e);
+  document.querySelectorAll('.tg').forEach(x=>x.classList.remove('tg'));
   const t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest('[data-k]');
+  if(c&&c.dataset.k===D.k&&c!==D.el)c.classList.add('tg');
+  if(e.clientY<70)scrollBy(0,-14);else if(e.clientY>innerHeight-70)scrollBy(0,14); /* rolagem automática nas bordas */
+});
+function endDrag(e){
+  if(!D)return;const d=D;
+  const t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest('[data-k]');
+  dragClean();D=null;
   if(c&&c.dataset.k===d.k&&+c.dataset.i!==d.i){const a=S[d.k],[x]=a.splice(d.i,1);a.splice(+c.dataset.i,0,x)}
   R[d.k]();
 }
 document.addEventListener('pointerup',endDrag);
-document.addEventListener('pointercancel',()=>{if(D){const k=D.k;D=null;R[k]()}});
+document.addEventListener('pointercancel',()=>{if(D){const k=D.k;dragClean();D=null;R[k]()}});
 Object.values(R).forEach(f=>f());
 
 /* ---------- processamento de imagem (recorte + filtros) ---------- */
@@ -927,17 +1063,47 @@ dz('mgD','mgIn',async fs=>{
   }
   R.mg();
 });
-$('mgGo').onclick=function(){run(this,async()=>{
+async function mgDo(){
   if(S.mg.length<2)throw new Error('Adicione pelo menos 2 PDFs.');
   const out=await PDFDocument.create();
   for(let i=0;i<S.mg.length;i++){const d=await lp(S.mg[i].bytes);(await out.copyPages(d,d.getPageIndices())).forEach(p=>out.addPage(p));prog(`Unindo ${i+1}/${S.mg.length}`,(i+1)/S.mg.length)}
-  dl(await out.save(),nm('mgN','unificado'))})};
+  dl(await out.save(),nm('mgN','unificado'));
+  mgPvClose();
+}
+$('mgGo').onclick=function(){run(this,mgDo)};
+$('mgOvGo').onclick=function(){run(this,mgDo)};
+/* pré-visualização: todas as páginas, na ordem final, com o arquivo de origem de cada uma */
+let mgTok=0;
+async function mgPreview(){
+  if(!S.mg.length){toast('Adicione ao menos um PDF.',1);return}
+  const tok=++mgTok,total=S.mg.reduce((a,x)=>a+x.n,0),hue=i=>`hsl(${(i*67+190)%360} 70% 60%)`;
+  $('mgOv').classList.remove('hidden');document.body.style.overflow='hidden';
+  $('mgOvS').textContent=`${total} página(s) em ${S.mg.length} arquivo(s), na ordem final`;$('mgOvB').style.width='0%';
+  let n=0,h='';
+  S.mg.forEach((x,fi)=>{for(let p=1;p<=x.n;p++){n++;h+=`<figure class="th !p-1 text-center" style="border:2px solid ${hue(fi)}" data-f="${fi}" data-p="${p}"><div class="relative"><span class="bd">${n}</span><img alt="Página ${n}" class="bg-white rounded" src="${BLANK}"></div><figcaption class="text-[10px] mt-1 truncate" title="${esc(x.name)}">${esc(x.name)} · p.${p}</figcaption></figure>`}});
+  $('mgOvL').innerHTML=h;
+  let done=0;
+  for(let fi=0;fi<S.mg.length;fi++){
+    const x=S.mg[fi];x.th=x.th||{};let doc=null;
+    try{
+      for(let p=1;p<=x.n;p++){
+        if(tok!==mgTok)return;
+        if(!x.th[p]){doc=doc||await pdfjsLib.getDocument({data:x.bytes.slice()}).promise;await pageThumb(doc,p,x.th)}
+        const im=$('mgOvL').querySelector(`[data-f="${fi}"][data-p="${p}"] img`);if(im)im.src=x.th[p];
+        done++;$('mgOvB').style.width=(done/total*100)+'%';
+      }
+    }catch(e){console.warn(e);toast('Não foi possível gerar as miniaturas de '+x.name,1)}
+    finally{if(doc)doc.destroy()}
+  }
+}
+function mgPvClose(){mgTok++;$('mgOv').classList.add('hidden');$('mgOvL').innerHTML='';document.body.style.overflow=''}
 
 /* ---------- dividir ---------- */
 dz('spD','spIn',async fs=>{
   const f=fs[0];if(!f)return;
-  try{const b=await ab(f),d=await lp(b);S.sp={bytes:b,n:d.getPageCount(),name:base(f)};
-    $('spInfo').textContent=`${f.name} · ${S.sp.n} página(s) no total`}catch(x){toast('PDF inválido.',1)}
+  try{const b=await ab(f),d=await lp(b);if(S.sp&&S.sp.doc){try{S.sp.doc.destroy()}catch(e){}}
+    S.sp={bytes:b,n:d.getPageCount(),name:base(f),th:{},doc:null};
+    $('spInfo').textContent=`${f.name} · ${S.sp.n} página(s) no total`;spPreview()}catch(x){toast('PDF inválido.',1)}
 });
 function parseRanges(s,n){
   const out=[];
@@ -951,6 +1117,35 @@ function parseRanges(s,n){
   if(!out.length)throw new Error('Informe os intervalos.');
   return out;
 }
+/* miniatura de uma página (cache por arquivo) */
+async function pageThumb(doc,n,store){
+  if(store[n])return store[n];
+  const p=await doc.getPage(n),v1=p.getViewport({scale:1}),v=p.getViewport({scale:150/v1.width}),c=document.createElement('canvas');
+  c.width=Math.round(v.width);c.height=Math.round(v.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await p.render({canvasContext:x,viewport:v}).promise;
+  store[n]=c.toDataURL('image/jpeg',.7);c.width=c.height=0;return store[n];
+}
+let spTok=0,spT=0;
+async function spPreview(){
+  const tok=++spTok,m=$('spMsg'),box=$('spPv'),g=$('spPvG'),txt=$('spR').value.trim();
+  if(!S.sp){box.classList.add('hidden');m.textContent='';return}
+  if(!txt){box.classList.add('hidden');m.className='text-sm text-slate-500 dark:text-slate-400';m.textContent='Digite os intervalos para ver a pré-visualização das páginas.';return}
+  let idx;
+  try{idx=parseRanges(txt,S.sp.n)}catch(e){box.classList.add('hidden');m.className='text-sm text-rose-400';m.textContent=e.message;return}
+  m.textContent='';box.classList.remove('hidden');
+  const MAX=60,show=idx.slice(0,MAX);
+  $('spPvT').textContent=`Serão extraídas ${idx.length} página(s)`+(idx.length>MAX?` (mostrando as primeiras ${MAX})`:'')+':';
+  g.innerHTML=show.map((p,k)=>`<figure class="th !p-1 text-center" data-pv="${k}"><div class="relative"><span class="bd">${k+1}</span><img alt="Página ${p+1}" class="bg-white rounded" src="${BLANK}"></div><figcaption class="text-[11px] mt-1">pág. ${p+1}</figcaption></figure>`).join('');
+  try{
+    const doc=S.sp.doc||(S.sp.doc=await pdfjsLib.getDocument({data:S.sp.bytes.slice()}).promise);
+    for(let k=0;k<show.length;k++){
+      if(tok!==spTok)return;
+      const u=await pageThumb(doc,show[k]+1,S.sp.th),im=g.querySelector(`[data-pv="${k}"] img`);if(im)im.src=u;
+    }
+  }catch(e){console.warn(e);m.className='text-sm text-rose-400';m.textContent='Não foi possível gerar as miniaturas desta página.'}
+}
+$('spR').addEventListener('input',()=>{clearTimeout(spT);spT=setTimeout(spPreview,250)});
 $('spGo').onclick=function(){run(this,async()=>{
   if(!S.sp)throw new Error('Escolha um PDF.');
   const idx=parseRanges($('spR').value,S.sp.n),src=await lp(S.sp.bytes),out=await PDFDocument.create();
@@ -1081,8 +1276,423 @@ $('cmGo').onclick=function(){run(this,async()=>{
   }
 })};
 
+/* ---------- Editar PDF ---------- */
+const PE={doc:null,bytes:null,name:'',n:0,page:0,zoom:1,tool:'sel',pages:[],sel:null,uid:0,hist:[],cw:0,ch:0,tok:0,task:null,drag:null,stroke:null,rect:null,dirty:false,sig:null,urls:[],col:'#000000',fs:16,pw:3,rt:0,ff:'helv',b:false,i:false,un:false,al:'left'};
+const PE_CE=(()=>{const d=document.createElement('div');try{d.contentEditable='plaintext-only'}catch(e){}return d.contentEditable==='plaintext-only'?'plaintext-only':'true'})();
+const peAnn=id=>id==null?null:(PE.pages[PE.page]?PE.pages[PE.page].ann.find(a=>a.id==id)||null:null);
+const peEl=id=>$('peO').querySelector(`.pa[data-id="${id}"]`);
+const pePt=e=>{const r=$('peO').getBoundingClientRect();return [clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]};
+
+function peReset(){
+  PE.tok++;if(PE.task){try{PE.task.cancel()}catch(e){}PE.task=null}
+  if(PE.doc){try{PE.doc.destroy()}catch(e){}}
+  PE.urls.forEach(u=>URL.revokeObjectURL(u));
+  Object.assign(PE,{doc:null,bytes:null,name:'',n:0,page:0,zoom:1,tool:'sel',pages:[],sel:null,hist:[],drag:null,stroke:null,rect:null,dirty:false,urls:[],col:'#000000',fs:16,pw:3,ff:'helv',b:false,i:false,un:false,al:'left'});
+  $('peO').innerHTML='';const c=$('peC');c.width=c.height=0;
+  $('peUI').classList.add('hidden');$('peUp').classList.remove('hidden');$('peN').value='';
+  sgClose();
+}
+function peClose(){if(PE.dirty&&!confirm('Abrir outro PDF? As edições que ainda não foram baixadas serão descartadas.'))return;peReset()}
+dz('peZ','peIn',async fs=>{
+  const f=fs[0];if(!f)return;
+  try{
+    const b=await ab(f),doc=await pdfjsLib.getDocument({data:b.slice()}).promise;
+    peReset();
+    PE.bytes=b;PE.doc=doc;PE.name=base(f);PE.n=doc.numPages;PE.pages=Array.from({length:PE.n},()=>({w:0,h:0,ann:[]}));
+    $('peUp').classList.add('hidden');$('peUI').classList.remove('hidden');
+    $('peN').value=PE.name+'_editado';$('peTot').textContent=PE.n;$('pePg').max=PE.n;$('pePg').value=1;
+    peTool('edit');await peRender();
+  }catch(e){console.warn(e);toast(e&&e.name==='PasswordException'?'PDF protegido por senha: não é possível abrir.':'Não foi possível abrir este PDF (corrompido, com senha ou biblioteca indisponível).',1)}
+});
+async function peRender(){
+  if(!PE.doc)return;
+  const tok=++PE.tok;if(PE.task){try{PE.task.cancel()}catch(e){}PE.task=null}
+  const pg=await PE.doc.getPage(PE.page+1),v1=pg.getViewport({scale:1}),P=PE.pages[PE.page];
+  if(tok!==PE.tok)return;
+  P.w=v1.width;P.h=v1.height;
+  const avail=Math.max(240,Math.min($('peW').clientWidth-16,1000)),cw=Math.round(avail*PE.zoom),k=cw/v1.width,ch=Math.round(v1.height*k),dpr=Math.min(window.devicePixelRatio||1,2);
+  const v=pg.getViewport({scale:k*dpr}),c=$('peC');
+  c.width=Math.round(v.width);c.height=Math.round(v.height);c.style.width=cw+'px';c.style.height=ch+'px';
+  PE.cw=cw;PE.ch=ch;$('pePg').value=PE.page+1;
+  peDraw();if(PE.tool==='edit')peEnsureScan();
+  try{PE.task=pg.render({canvasContext:c.getContext('2d'),viewport:v});await PE.task.promise}catch(e){/* renderização cancelada */}
+}
+function peGo(i){if(!PE.doc)return;i=clamp(i,0,PE.n-1);if(i===PE.page&&PE.cw)return;PE.page=i;PE.sel=null;peRender()}
+function peZoom(d){PE.zoom=clamp(PE.zoom+d,.5,2.5);peRender()}
+$('pePg').onchange=()=>peGo((+$('pePg').value||1)-1);
+window.addEventListener('resize',()=>{if(cur==='edit'&&PE.doc){clearTimeout(PE.rt);PE.rt=setTimeout(peRender,200)}});
+
+const HINTS={sel:'Toque em um item para mover (✥), redimensionar (◢) ou excluir (✕).',edit:'Clique em um texto ou imagem da página (itens tracejados) para editar, mover ou apagar.',text:'Toque na página para adicionar um texto.',hl:'Arraste sobre a página para realçar.',draw:'Desenhe à mão livre sobre a página.'};
+const FAM={helv:"Helvetica,Arial,sans-serif",times:"'Times New Roman',Times,serif",courier:"'Courier New',Courier,monospace"};
+const peTxtCss=(a,k)=>`left:${a.u*100}%;top:${a.v*100}%;font-size:${a.fs*k}px;color:${a.col};font-family:${FAM[a.ff||'helv']};font-weight:${a.b?700:400};font-style:${a.i?'italic':'normal'};text-decoration:${a.un?'underline':'none'};text-align:${a.al||'left'}`;
+function peStyle(a){const el=peEl(a.id);if(el)el.style.cssText=peTxtCss(a,PE.cw/PE.pages[PE.page].w);peCtl()}
+function peHint(){
+  const P=PE.pages[PE.page];let m=HINTS[PE.tool]||'';
+  if(PE.tool==='edit'&&P&&P.scan&&!P.scan.lines.length&&!P.scan.imgs.length)m='Nenhum texto ou imagem editável detectado nesta página (ela pode ser digitalizada). Use Texto e Imagem para adicionar conteúdo.';
+  $('peHint').textContent=m;
+}
+function peTool(t){
+  PE.tool=t;if(t==='hl'&&PE.col==='#000000')PE.col='#FDD405';
+  document.querySelectorAll('#peTools .peT').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('ring-2',on);b.classList.toggle('ring-yellow-400',on)});
+  $('peO').className='m-'+t;
+  if(t!=='sel'&&t!=='text'&&t!=='edit'&&PE.sel!=null){PE.sel=null;peMark()}
+  peSync();
+  if(t==='edit'&&PE.cw)peEnsureScan();else if(PE.cw)peDraw();
+}
+function peSync(){
+  const a=peAnn(PE.sel),t=a?a.t:PE.tool,txt=t==='text',dr=t==='draw',tx=a&&a.t==='text'?a:PE;
+  $('peCol').value=(a&&a.col)||PE.col;
+  const w=$('peSzW');w.classList.toggle('hidden',!(txt||dr));w.classList.toggle('flex',txt||dr);
+  if(txt||dr){const v=txt?(a&&a.t==='text'?a.fs:PE.fs):(a&&a.t==='draw'?a.wd:PE.pw);$('peSzL').textContent=txt?'Tamanho do texto':'Espessura';$('peSz').min=txt?8:1;$('peSz').max=txt?96:24;$('peSz').value=v;$('peSzV').textContent=v}
+  const f=$('peFmt');f.classList.toggle('hidden',!txt);f.classList.toggle('flex',txt);
+  if(txt){
+    $('peFf').value=tx.ff||'helv';
+    [['peB','b'],['peI','i'],['peU','un']].forEach(([id,k])=>{$(id).classList.toggle('ring-2',!!tx[k]);$(id).classList.toggle('ring-yellow-400',!!tx[k])});
+    document.querySelectorAll('#peFmt [data-al]').forEach(b=>{const on=(tx.al||'left')===b.dataset.al;b.classList.toggle('ring-2',on);b.classList.toggle('ring-yellow-400',on)});
+  }
+  peHint();
+}
+function peFmt(k,v){
+  const a=peAnn(PE.sel),ta=a&&a.t==='text'?a:null;
+  if(k==='b'||k==='i'||k==='un')v=!(ta?ta[k]:PE[k]);
+  PE[k]=v;if(ta){ta[k]=v;PE.dirty=true;peStyle(ta)}
+  peSync();
+}
+$('peCol').oninput=()=>{
+  const v=$('peCol').value,a=peAnn(PE.sel);PE.col=v;
+  if(a&&a.col!==undefined){a.col=v;PE.dirty=true;if(a.t==='text'){const el=peEl(a.id);if(el)el.style.color=v}else peDraw()}
+};
+$('peSz').oninput=()=>{
+  const v=+$('peSz').value,a=peAnn(PE.sel),t=a?a.t:PE.tool;$('peSzV').textContent=v;
+  if(t==='text'){PE.fs=v;if(a){a.fs=v;PE.dirty=true;const el=peEl(a.id);if(el)el.style.fontSize=(v*PE.cw/PE.pages[PE.page].w)+'px';peCtl()}}
+  else if(t==='draw'){PE.pw=v;if(a){a.wd=v;PE.dirty=true;peDraw()}}
+};
+
+/* desenho da camada de anotações da página atual */
+function peDraw(){
+  const P=PE.pages[PE.page],k=PE.cw/P.w,pos=a=>`left:${a.u*100}%;top:${a.v*100}%`;
+  let h=`<svg id="peS" viewBox="0 0 ${PE.cw} ${PE.ch}">`;
+  P.ann.filter(a=>a.t==='draw').forEach(a=>{
+    const pts=a.pts.map(p=>(p[0]*PE.cw).toFixed(1)+','+(p[1]*PE.ch).toFixed(1)).join(' ');
+    h+=`<polyline class="pa-d" data-id="${a.id}" points="${pts}" fill="none" stroke="${a.col}" stroke-width="${a.wd*k}" stroke-linecap="round" stroke-linejoin="round"/><polyline class="hit" data-id="${a.id}" points="${pts}" fill="none" stroke="transparent" stroke-width="${Math.max(16,a.wd*k)}" stroke-linecap="round"/>`;
+  });
+  h+='</svg>';
+  if(PE.tool==='edit'&&P.scan){
+    const bx=(l,kind,i)=>l.done?'':`<div class="pc" data-k="${kind}" data-i="${i}" title="Clique para editar" style="left:${l.box.x/P.w*100}%;top:${l.box.y/P.h*100}%;width:${l.box.w/P.w*100}%;height:${l.box.h/P.h*100}%"></div>`;
+    h+=P.scan.imgs.map((l,i)=>bx(l,'i',i)).join('')+P.scan.lines.map((l,i)=>bx(l,'t',i)).join('');
+  }
+  P.ann.forEach(a=>{
+    if(a.t==='text')h+=`<div class="pa pa-text" data-id="${a.id}" contenteditable="${PE_CE}" spellcheck="false" style="${peTxtCss(a,k)}">${esc(a.txt)}</div>`;
+    else if(a.t==='cover')h+=`<div class="pa" data-id="${a.id}" style="${pos(a)};width:${a.w*100}%;height:${a.h*100}%;background:${a.col}"></div>`;
+    else if(a.t==='img')h+=`<img class="pa pa-img" data-id="${a.id}" src="${a.url}" alt="" draggable="false" style="${pos(a)};width:${a.w*100}%;height:${a.h*100}%">`;
+    else if(a.t==='hl')h+=`<div class="pa" data-id="${a.id}" style="${pos(a)};width:${a.w*100}%;height:${a.h*100}%;background:${a.col};opacity:.38"></div>`;
+  });
+  h+='<div id="peK" class="hidden"><i class="ph" data-act="mv">✥</i><i class="ph" data-act="del">✕</i><i class="ph" data-act="rs">◢</i></div>';
+  $('peO').innerHTML=h;peMark();
+}
+function peMark(){
+  $('peO').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
+  if(PE.sel==null||!peAnn(PE.sel)){PE.sel=null;$('peK').classList.add('hidden');return}
+  $('peO').querySelectorAll(`[data-id="${PE.sel}"]`).forEach(x=>{if(!x.classList.contains('hit'))x.classList.add('sel')});
+  peCtl();
+}
+function peCtl(){
+  const K=$('peK'),a=peAnn(PE.sel);if(!K)return;if(!a){K.classList.add('hidden');return}
+  const el=$('peO').querySelector(`.pa[data-id="${a.id}"],.pa-d[data-id="${a.id}"]`);if(!el){K.classList.add('hidden');return}
+  const o=$('peO').getBoundingClientRect(),r=el.getBoundingClientRect();
+  K.style.left=(r.left-o.left)+'px';K.style.top=(r.top-o.top)+'px';K.style.width=r.width+'px';K.style.height=r.height+'px';
+  K.querySelector('[data-act=rs]').style.display=(a.t==='img'||a.t==='hl'||a.t==='cover')?'flex':'none';
+  K.classList.remove('hidden');
+}
+function pePlace(a){
+  if(a.t==='draw'){
+    const pts=a.pts.map(p=>(p[0]*PE.cw).toFixed(1)+','+(p[1]*PE.ch).toFixed(1)).join(' ');
+    $('peO').querySelectorAll(`polyline[data-id="${a.id}"]`).forEach(p=>p.setAttribute('points',pts));
+  }else{const el=peEl(a.id);if(el){el.style.left=a.u*100+'%';el.style.top=a.v*100+'%';if(a.w){el.style.width=a.w*100+'%';el.style.height=a.h*100+'%'}}}
+  peCtl();
+}
+function peAdd(a,select){
+  PE.pages[PE.page].ann.push(a);PE.hist.push({op:'add',page:PE.page,id:a.id});PE.dirty=true;
+  if(select)PE.sel=a.id;peDraw();peSync();
+}
+function peDel(id,silent){
+  const P=PE.pages[PE.page];if(!P||id==null)return;
+  const i=P.ann.findIndex(a=>a.id==id);if(i<0)return;
+  const [a]=P.ann.splice(i,1);if(!silent)PE.hist.push({op:'del',page:PE.page,ann:a,idx:i});
+  PE.dirty=true;PE.sel=null;peDraw();peSync();
+}
+function peUndo(){
+  const h=PE.hist.pop();if(!h){toast('Nada para desfazer.');return}
+  const P=PE.pages[h.page];
+  if(h.op==='adds'){h.ids.forEach(id=>{const i=P.ann.findIndex(a=>a.id===id);if(i>=0)P.ann.splice(i,1)})}
+  else if(h.op==='add'){const i=P.ann.findIndex(a=>a.id===h.id);if(i>=0)P.ann.splice(i,1)}
+  else P.ann.splice(Math.min(h.idx,P.ann.length),0,h.ann);
+  PE.sel=null;PE.dirty=true;
+  if(h.page!==PE.page)peGo(h.page);else{peDraw();peSync()}
+}
+function peAddText(p){
+  const P=PE.pages[PE.page],a={id:++PE.uid,t:'text',u:p[0],v:clamp(p[1]-(PE.fs*.6)/P.h,0,1),txt:'Texto',fs:PE.fs,col:PE.col,ff:PE.ff,b:PE.b,i:PE.i,un:PE.un,al:PE.al};
+  peAdd(a,true);
+  const el=peEl(a.id);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+}
+function peAddRec(bytes,mime,w,h,wf){
+  const P=PE.pages[PE.page],url=URL.createObjectURL(new Blob([bytes],{type:mime})),ar=h/w;PE.urls.push(url);
+  let wd=wf||.3,ht=wd*ar*P.w/P.h;if(ht>.8){ht=.8;wd=ht*P.h/(P.w*ar)}
+  peAdd({id:++PE.uid,t:'img',u:clamp(.5-wd/2,0,1),v:clamp(.5-ht/2,0,1),w:wd,h:ht,ar,bytes,mime,url},true);
+  peTool('sel');
+}
+$('peImg').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!PE.doc)return;
+  try{
+    const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+    c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const jpg=f.type==='image/jpeg',mime=jpg?'image/jpeg':'image/png',blob=await toBlob(c,mime,.9);
+    peAddRec(new Uint8Array(await blob.arrayBuffer()),mime,c.width,c.height,.35);
+  }catch(x){toast('Imagem não suportada.',1)}
+};
+
+/* interação: criar, selecionar, mover e redimensionar */
+$('peO').addEventListener('pointerdown',e=>{
+  if(!PE.doc)return;
+  const hd=e.target.closest('.ph');
+  if(hd&&PE.sel!=null){
+    const a=peAnn(PE.sel),act=hd.dataset.act;if(!a)return;
+    if(act==='del'){peDel(a.id);return}
+    PE.drag={act,a,p:pePt(e),o:{u:a.u,v:a.v,w:a.w,h:a.h,pts:a.pts?a.pts.map(q=>q.slice()):null}};
+    try{hd.setPointerCapture(e.pointerId)}catch(x){}
+    e.preventDefault();return;
+  }
+  const pc=e.target.closest('.pc');
+  if(pc&&PE.tool==='edit'){e.preventDefault();peConvert(pc.dataset.k,+pc.dataset.i);return}
+  const it=e.target.closest('.pa,.hit');
+  if(it&&(PE.tool==='sel'||PE.tool==='text'||PE.tool==='edit')){
+    if(PE.sel!=+it.dataset.id){PE.sel=+it.dataset.id;peMark();peSync()}
+    return; /* sem preventDefault: permite o cursor de edição no texto */
+  }
+  const p=pePt(e);
+  if(PE.tool==='sel'||PE.tool==='edit'){if(PE.sel!=null){PE.sel=null;peMark();peSync()}return}
+  if(PE.tool==='text'){e.preventDefault();peAddText(p);return}
+  if(PE.tool==='draw'){
+    e.preventDefault();
+    const pl=document.createElementNS('http://www.w3.org/2000/svg','polyline'),k=PE.cw/PE.pages[PE.page].w;
+    pl.setAttribute('fill','none');pl.setAttribute('stroke',PE.col);pl.setAttribute('stroke-width',PE.pw*k);pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');
+    pl.setAttribute('points',(p[0]*PE.cw)+','+(p[1]*PE.ch));$('peS').appendChild(pl);
+    PE.stroke={pts:[p],el:pl};return;
+  }
+  if(PE.tool==='hl'){
+    e.preventDefault();
+    const d=document.createElement('div');d.className='pa';d.style.cssText=`left:${p[0]*100}%;top:${p[1]*100}%;width:0;height:0;background:${PE.col};opacity:.38`;
+    $('peO').appendChild(d);PE.rect={p,el:d,u:p[0],v:p[1],w:0,h:0};
+  }
+});
+document.addEventListener('pointermove',e=>{
+  if(PE.stroke){
+    const p=pePt(e),L=PE.stroke.pts[PE.stroke.pts.length-1];
+    if(Math.hypot((p[0]-L[0])*PE.cw,(p[1]-L[1])*PE.ch)>1.5){PE.stroke.pts.push(p);PE.stroke.el.setAttribute('points',PE.stroke.pts.map(q=>(q[0]*PE.cw)+','+(q[1]*PE.ch)).join(' '))}
+  }else if(PE.rect){
+    const p=pePt(e),r=PE.rect;r.u=Math.min(r.p[0],p[0]);r.v=Math.min(r.p[1],p[1]);r.w=Math.abs(p[0]-r.p[0]);r.h=Math.abs(p[1]-r.p[1]);
+    r.el.style.left=r.u*100+'%';r.el.style.top=r.v*100+'%';r.el.style.width=r.w*100+'%';r.el.style.height=r.h*100+'%';
+  }else if(PE.drag){
+    const d=PE.drag,a=d.a,p=pePt(e),dx=p[0]-d.p[0],dy=p[1]-d.p[1],P=PE.pages[PE.page];
+    if(d.act==='mv'){
+      if(a.t==='draw')a.pts=d.o.pts.map(q=>[clamp(q[0]+dx,0,1),clamp(q[1]+dy,0,1)]);
+      else{a.u=clamp(d.o.u+dx,0,1);a.v=clamp(d.o.v+dy,0,1)}
+    }else{
+      a.w=clamp(d.o.w+dx,.02,1-a.u);
+      if(a.t==='img')a.h=a.w*a.ar*P.w/P.h;else a.h=clamp(d.o.h+dy,.01,1-a.v);
+    }
+    pePlace(a);
+  }
+});
+function peUp(){
+  if(PE.stroke){
+    const s=PE.stroke;PE.stroke=null;s.el.remove();
+    peAdd({id:++PE.uid,t:'draw',pts:s.pts,col:PE.col,wd:PE.pw},false);
+  }else if(PE.rect){
+    const r=PE.rect;PE.rect=null;r.el.remove();
+    if(r.w>.01&&r.h>.005)peAdd({id:++PE.uid,t:'hl',u:r.u,v:r.v,w:r.w,h:r.h,col:PE.col},true);
+  }else if(PE.drag){PE.drag=null;PE.dirty=true}
+}
+document.addEventListener('pointerup',peUp);
+document.addEventListener('pointercancel',peUp);
+$('peO').addEventListener('input',e=>{
+  const el=e.target;if(!el.classList||!el.classList.contains('pa-text'))return;
+  const a=peAnn(el.dataset.id);if(a){a.txt=el.innerText.replace(/\n$/,'');PE.dirty=true;peCtl()}
+});
+$('peO').addEventListener('focusout',e=>{
+  const el=e.target;if(!el.classList||!el.classList.contains('pa-text'))return;
+  const a=peAnn(el.dataset.id);if(a&&!a.txt.trim()&&el.isConnected)peDel(a.id,true);
+});
+document.addEventListener('keydown',e=>{
+  if(cur!=='edit'||!PE.doc)return;
+  const t=e.target;if(t&&(t.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(t.tagName)))return;
+  if((e.key==='Delete'||e.key==='Backspace')&&PE.sel!=null){e.preventDefault();peDel(PE.sel)}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();peUndo()}
+});
+
+/* edição livre: detecta textos e imagens da página e os converte em itens editáveis */
+async function peScan(i){
+  const pg=await PE.doc.getPage(i+1),vp=pg.getViewport({scale:1}),U=pdfjsLib.Util,O=pdfjsLib.OPS,tc=await pg.getTextContent(),lines=[],imgs=[];
+  let cur=null;
+  for(const it of tc.items){
+    if(!it.str||!it.transform)continue;
+    const m=U.transform(vp.transform,it.transform),fs=Math.hypot(m[2],m[3]);
+    if(fs<3||Math.abs(m[1])>.15*Math.abs(m[0]))continue; /* ignora texto girado */
+    const x=m[4],y=m[5],w=it.width;
+    if(!it.str.trim()&&!cur)continue;
+    if(cur&&Math.abs(y-cur.y)<=.3*fs&&x>=cur.x+cur.w-.3*fs&&x-(cur.x+cur.w)<=fs*1.6){
+      const gap=x-(cur.x+cur.w);
+      cur.s+=((gap>.18*fs&&!/\s$/.test(cur.s)&&!/^\s/.test(it.str))?' ':'')+it.str;cur.w=x+w-cur.x;cur.fs=Math.max(cur.fs,fs);
+    }else{
+      if(cur)lines.push(cur);
+      let nm='';try{if(pg.commonObjs.has(it.fontName))nm=pg.commonObjs.get(it.fontName).name||''}catch(e){}
+      const fam=(tc.styles[it.fontName]||{}).fontFamily;
+      const ff=(/mono|courier|consolas/i.test(nm)||fam==='monospace')?'courier':((/times|serif|georgia|garamond|minion/i.test(nm)&&!/sans/i.test(nm))||fam==='serif')?'times':'helv';
+      cur={s:it.str,x,y,w,fs,ff,b:/bold|black|heavy/i.test(nm),i:/italic|oblique/i.test(nm)};
+    }
+  }
+  if(cur)lines.push(cur);
+  const L=lines.map(l=>({...l,s:l.s.replace(/\s+$/,''),box:{x:l.x-1.5,y:l.y-l.fs*.9,w:l.w+3,h:l.fs*1.15}})).filter(l=>l.s.trim());
+  /* imagens: rastreia a matriz de transformação da lista de operações */
+  const ops=await pg.getOperatorList(),imgOps=new Set([O.paintImageXObject,O.paintInlineImageXObject,O.paintImageMaskXObject,O.paintJpegXObject].filter(x=>x!==undefined));
+  let ctm=vp.transform.slice();const stack=[];
+  for(let n=0;n<ops.fnArray.length;n++){
+    const fn=ops.fnArray[n],args=ops.argsArray[n];
+    if(fn===O.save)stack.push(ctm.slice());
+    else if(fn===O.restore){if(stack.length)ctm=stack.pop()}
+    else if(fn===O.transform)ctm=U.transform(ctm,args);
+    else if(fn===O.paintFormXObjectBegin){stack.push(ctm.slice());if(args&&args[0])ctm=U.transform(ctm,args[0])}
+    else if(fn===O.paintFormXObjectEnd){if(stack.length)ctm=stack.pop()}
+    else if(imgOps.has(fn)){
+      const xs=[],ys=[];
+      [[0,0],[1,0],[0,1],[1,1]].forEach(([u,v])=>{xs.push(ctm[0]*u+ctm[2]*v+ctm[4]);ys.push(ctm[1]*u+ctm[3]*v+ctm[5])});
+      const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+      if(w>=6&&h>=6&&w*h<vp.width*vp.height*.95&&!imgs.some(q=>Math.abs(q.box.x-x)<1&&Math.abs(q.box.y-y)<1&&Math.abs(q.box.w-w)<1))imgs.push({box:{x,y,w,h}});
+    }
+  }
+  return {lines:L,imgs};
+}
+async function peEnsureScan(){
+  if(!PE.doc)return;const i=PE.page,P=PE.pages[i];
+  if(!P.scan){$('peHint').textContent='Analisando o conteúdo da página…';try{P.scan=await peScan(i)}catch(e){console.warn(e);P.scan={lines:[],imgs:[]}}}
+  if(PE.page===i&&PE.tool==='edit'){peDraw();peHint()}
+}
+/* cor do fundo (mediana do contorno) e do texto (pixel mais distante do fundo) amostradas da página renderizada */
+function peSample(b,wantText){
+  const c=$('peC'),P=PE.pages[PE.page],s=c.width/P.w,x=c.getContext('2d');
+  const X0=Math.max(0,Math.floor((b.x-3)*s)),Y0=Math.max(0,Math.floor((b.y-3)*s)),X1=Math.min(c.width,Math.ceil((b.x+b.w+3)*s)),Y1=Math.min(c.height,Math.ceil((b.y+b.h+3)*s)),W=X1-X0,H=Y1-Y0;
+  if(W<=0||H<=0)return {bg:'#ffffff',fg:'#000000'};
+  const d=x.getImageData(X0,Y0,W,H).data,ix0=b.x*s-X0,iy0=b.y*s-Y0,ix1=ix0+b.w*s,iy1=iy0+b.h*s,R=[],G=[],B=[];
+  for(let y=0;y<H;y++){
+    const mid=y>=iy0&&y<iy1;
+    for(let xx=0;xx<W;xx++){if(mid&&xx>=ix0&&xx<ix1){xx=Math.max(xx,Math.floor(ix1)-1);continue}const k=(y*W+xx)*4;R.push(d[k]);G.push(d[k+1]);B.push(d[k+2])}
+  }
+  const med=a=>{if(!a.length)return 255;a.sort((p,q)=>p-q);return a[a.length>>1]},bg=[med(R),med(G),med(B)],hex=v=>'#'+v.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('');
+  let fg=[0,0,0];
+  if(wantText){
+    let best=-1;
+    for(let y=Math.max(0,Math.floor(iy0));y<Math.min(H,iy1);y++)for(let xx=Math.max(0,Math.floor(ix0));xx<Math.min(W,ix1);xx++){
+      const k=(y*W+xx)*4,dist=Math.abs(d[k]-bg[0])+Math.abs(d[k+1]-bg[1])+Math.abs(d[k+2]-bg[2]);
+      if(dist>best){best=dist;fg=[d[k],d[k+1],d[k+2]]}
+    }
+    if(best<60)fg=(bg[0]+bg[1]+bg[2])/3>128?[0,0,0]:[255,255,255];
+  }
+  return {bg:hex(bg),fg:hex(fg)};
+}
+async function peConvert(kind,i){
+  const P=PE.pages[PE.page],it=(kind==='t'?P.scan.lines:P.scan.imgs)[i];if(!it||it.done)return;
+  if(PE.task){try{await PE.task.promise}catch(e){}}
+  it.done=true;
+  const b=it.box,sm=peSample(b,kind==='t'),cover={id:++PE.uid,t:'cover',u:b.x/P.w,v:b.y/P.h,w:b.w/P.w,h:b.h/P.h,col:sm.bg};
+  let a;
+  if(kind==='t')a={id:++PE.uid,t:'text',u:it.x/P.w,v:(it.y-.95*it.fs)/P.h,txt:it.s,fs:Math.round(it.fs*10)/10,col:sm.fg,ff:it.ff,b:it.b,i:it.i,un:false,al:'left'};
+  else{
+    const c=$('peC'),s=c.width/P.w,o=document.createElement('canvas');o.width=Math.max(1,Math.round(b.w*s));o.height=Math.max(1,Math.round(b.h*s));
+    o.getContext('2d').drawImage(c,b.x*s,b.y*s,b.w*s,b.h*s,0,0,o.width,o.height);
+    const bytes=new Uint8Array(await (await toBlob(o,'image/png')).arrayBuffer()),url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));PE.urls.push(url);
+    a={id:++PE.uid,t:'img',u:b.x/P.w,v:b.y/P.h,w:b.w/P.w,h:b.h/P.h,ar:o.height/o.width,bytes,mime:'image/png',url};
+  }
+  P.ann.push(cover,a);PE.hist.push({op:'adds',page:PE.page,ids:[cover.id,a.id]});PE.dirty=true;PE.sel=a.id;peDraw();peSync();
+  if(kind==='t'){const el=peEl(a.id);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r)}}
+}
+
+/* assinatura */
+let sgPrev=null,sgCl='#111111';
+const sgP=e=>{const c=$('sgC'),r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+function sgOpen(){if(!PE.doc)return;sgClear();$('sgLast').classList.toggle('hidden',!PE.sig);$('sgM').classList.remove('hidden')}
+function sgClose(){$('sgM').classList.add('hidden')}
+function sgClear(){const c=$('sgC');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+function sgCol(c){sgCl=c}
+$('sgC').addEventListener('pointerdown',e=>{
+  const c=$('sgC'),x=c.getContext('2d'),p=sgP(e);
+  x.strokeStyle=sgCl;x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0]+.01,p[1]);x.stroke();
+  sgPrev=p;try{c.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault();
+});
+$('sgC').addEventListener('pointermove',e=>{
+  if(!sgPrev)return;const x=$('sgC').getContext('2d'),p=sgP(e);
+  x.beginPath();x.moveTo(sgPrev[0],sgPrev[1]);x.lineTo(p[0],p[1]);x.stroke();sgPrev=p;
+});
+['pointerup','pointercancel'].forEach(ev=>$('sgC').addEventListener(ev,()=>{sgPrev=null}));
+async function sgOk(){
+  const c=$('sgC'),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0){toast('Desenhe sua assinatura no quadro.',1);return}
+  x0=Math.max(0,x0-6);y0=Math.max(0,y0-6);x1=Math.min(W-1,x1+6);y1=Math.min(H-1,y1+6);
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  const bytes=new Uint8Array(await (await toBlob(o,'image/png')).arrayBuffer());
+  PE.sig={bytes,w:o.width,h:o.height};sgClose();peAddRec(bytes,'image/png',o.width,o.height,.25);
+}
+function sgUseLast(){if(!PE.sig)return;sgClose();peAddRec(PE.sig.bytes,'image/png',PE.sig.w,PE.sig.h,.25)}
+
+/* exportação: aplica as anotações com PDF-Lib (texto e traços em vetor) */
+async function peExport(){
+  const {rgb,StandardFonts,LineCapStyle}=PDFLib;
+  const doc=await lp(PE.bytes),pgs=doc.getPages(),emb=new Map(),fm=new Map();
+  const col=c=>{const n=parseInt(c.slice(1),16);return rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255)};
+  const FN={helv:['Helvetica','HelveticaBold','HelveticaOblique','HelveticaBoldOblique'],times:['TimesRoman','TimesRomanBold','TimesRomanItalic','TimesRomanBoldItalic'],courier:['Courier','CourierBold','CourierOblique','CourierBoldOblique']};
+  const fnt=async a=>{const f=a.ff||'helv',key=f+(a.b?'b':'')+(a.i?'i':'');if(!fm.has(key))fm.set(key,await doc.embedFont(StandardFonts[FN[f][(a.b?1:0)+(a.i?2:0)]]));return fm.get(key)};
+  const clean=(font,s)=>[...s].map(ch=>{try{font.encodeText(ch);return ch}catch(e){return '?'}}).join('');
+  for(let i=0;i<pgs.length;i++){
+    const P=PE.pages[i];if(!P||!P.ann.length)continue;
+    const pg=pgs[i],{width:W,height:H}=pg.getSize(),r=((pg.getRotation().angle%360)+360)%360,dw=r%180?H:W,dh=r%180?W:H,rot=degrees(r);
+    const map=(u,v)=>r===0?[u*W,H-v*H]:r===90?[v*W,u*H]:r===180?[W-u*W,v*H]:[(1-v)*W,(1-u)*H];
+    for(const a of P.ann){
+      if(a.t==='text'){
+        const font=await fnt(a),lines=a.txt.split('\n').map(l=>clean(font,l)),ws=lines.map(l=>font.widthOfTextAtSize(l,a.fs)),mx=Math.max(0,...ws);
+        lines.forEach((ln,k)=>{
+          if(!ln.trim())return;
+          const off=(mx-ws[k])*(a.al==='center'?.5:a.al==='right'?1:0),vb=a.v+a.fs*(.95+1.2*k)/dh,u0=a.u+off/dw,[x,y]=map(u0,vb);
+          pg.drawText(ln,{x,y,size:a.fs,font,color:col(a.col),rotate:rot});
+          if(a.un){const [x1,y1]=map(u0,vb+a.fs*.12/dh),[x2,y2]=map(u0+ws[k]/dw,vb+a.fs*.12/dh);pg.drawLine({start:{x:x1,y:y1},end:{x:x2,y:y2},thickness:Math.max(.5,a.fs*.06),color:col(a.col)})}
+        });
+      }else if(a.t==='cover'){
+        const [x,y]=map(a.u,a.v+a.h);
+        pg.drawRectangle({x,y,width:a.w*dw,height:a.h*dh,color:col(a.col),borderWidth:0,rotate:rot});
+      }else if(a.t==='img'){
+        if(!emb.has(a.id))emb.set(a.id,a.mime==='image/jpeg'?await doc.embedJpg(a.bytes):await doc.embedPng(a.bytes));
+        const [x,y]=map(a.u,a.v+a.h);
+        pg.drawImage(emb.get(a.id),{x,y,width:a.w*dw,height:a.h*dh,rotate:rot});
+      }else if(a.t==='hl'){
+        const [x,y]=map(a.u,a.v+a.h);
+        pg.drawRectangle({x,y,width:a.w*dw,height:a.h*dh,color:col(a.col),opacity:.38,borderWidth:0,rotate:rot});
+      }else if(a.t==='draw'){
+        const pts=a.pts.map(p=>map(p[0],p[1]));if(pts.length===1)pts.push([pts[0][0]+.01,pts[0][1]]);
+        for(let j=1;j<pts.length;j++)pg.drawLine({start:{x:pts[j-1][0],y:pts[j-1][1]},end:{x:pts[j][0],y:pts[j][1]},thickness:a.wd,color:col(a.col),lineCap:LineCapStyle.Round});
+      }
+    }
+    prog(`Aplicando edições: página ${i+1} de ${pgs.length}`,(i+1)/pgs.length);
+    await tick();
+  }
+  return doc.save();
+}
+$('peGo').onclick=function(){run(this,async()=>{
+  if(!PE.doc)throw new Error('Abra um PDF primeiro.');
+  dl(await peExport(),nm('peN',PE.name+'_editado'));PE.dirty=false;
+})};
+
 /* ---------- disponibilidade e conectividade ---------- */
-const DEPS={scan:['Cropper','PDFLib'],merge:['PDFLib'],split:['PDFLib'],organize:['PDFLib','pdfjsLib'],image:['PDFLib'],print:['PDFLib'],pdf2img:['pdfjsLib'],compress:['PDFLib','pdfjsLib']};
+const DEPS={scan:['Cropper','PDFLib'],merge:['PDFLib'],split:['PDFLib'],organize:['PDFLib','pdfjsLib'],image:['PDFLib'],print:['PDFLib'],pdf2img:['pdfjsLib'],compress:['PDFLib','pdfjsLib'],edit:['PDFLib','pdfjsLib']};
 const DN={Cropper:'Cropper.js',PDFLib:'PDF-Lib',pdfjsLib:'PDF.js'};
 let loaded=document.readyState==='complete';
 const missing=id=>(DEPS[id]||[]).filter(d=>!window[d]).map(d=>DN[d]);
@@ -1129,14 +1739,17 @@ const FAQ=[
 {c:1,t:null,q:'Como saber se uma ferramenta funciona offline?',a:'Cada cartão e cada ferramenta mostram uma etiqueta (por exemplo, FUNCIONA OFFLINE ou PRECISA DE INTERNET PARA CARREGAR) calculada a partir das bibliotecas realmente carregadas. Abra “Disponibilidade desta ferramenta” para ver os detalhes. O indicador no topo mostra o estado geral.',k:'offline etiqueta disponibilidade biblioteca carregar'},
 {c:1,t:null,q:'Meus documentos são enviados para algum servidor?',a:'Não. PDFs e imagens são lidos e gerados no seu navegador. A rede é usada apenas para baixar as bibliotecas (e o OpenCV.js, se você ativar a detecção de bordas). O código não tem analytics nem rastreamento. O único dado guardado no aparelho é o tema claro/escuro (localStorage).',k:'privacidade servidor enviar upload seguranca local'},
 {c:1,t:null,q:'O arquivo original é alterado?',a:'Não. O MarPDF gera um arquivo novo para você baixar; o original continua intacto. No scanner, a foto original também é mantida mesmo depois do recorte e da correção de perspectiva.',k:'original alterado'},
-{c:2,t:'merge',q:'Como juntar dois ou mais PDFs?',a:'Abra “Juntar”, adicione os PDFs (arrastando ou tocando na área), veja o número de páginas de cada um, ordene pela alça ☰ ou pelas setas, remova o que não quiser, escolha o nome do arquivo e toque em “Unificar e baixar”. É preciso ao menos 2 PDFs.',k:'juntar unir mesclar merge'},
-{c:2,t:'split',q:'Como dividir um PDF ou extrair páginas?',a:'Abra “Dividir”, escolha o PDF (o total de páginas aparece) e digite os intervalos, por exemplo <b>1-3, 5, 8-10</b>. “8-” vai da página 8 até o fim. Páginas fora do limite ou intervalos inválidos geram uma mensagem de erro. O resultado é um único novo PDF com as páginas na ordem digitada.',k:'dividir extrair separar intervalo paginas'},
-{c:2,t:'organize',q:'Como reorganizar, girar ou excluir páginas?',a:'Em “Organizar”, escolha o PDF e aguarde as miniaturas. Arraste pela alça ☰ para mudar a ordem, use ⟳ para girar 90° (acumulativo) e 🗑 para excluir. O selo de cada página mostra a nova posição e a página original (ex.: “#2 · orig. 5”). Depois toque em “Salvar PDF”.',k:'organizar girar rodar excluir apagar ordem miniatura'},
+{c:2,t:'merge',q:'Como juntar dois ou mais PDFs?',a:'Abra “Juntar”, adicione os PDFs (arrastando ou tocando na área), veja o número de páginas de cada um, ordene pela alça ☰ ou pelas setas, remova o que não quiser, escolha o nome do arquivo e use “Pré-visualizar documento final” para conferir todas as páginas na ordem final e toque em “Unificar e baixar”. É preciso ao menos 2 PDFs.',k:'juntar unir mesclar merge'},
+{c:2,t:'split',q:'Como dividir um PDF ou extrair páginas?',a:'Abra “Dividir”, escolha o PDF (o total de páginas aparece) e digite os intervalos, por exemplo <b>1-3, 5, 8-10</b>. “8-” vai da página 8 até o fim. Páginas fora do limite ou intervalos inválidos geram uma mensagem de erro. As páginas escolhidas aparecem em miniaturas antes de extrair. O resultado é um único novo PDF com as páginas na ordem digitada.',k:'dividir extrair separar intervalo paginas'},
+{c:2,t:'organize',q:'Como reorganizar, girar ou excluir páginas?',a:'Em “Organizar”, escolha o PDF e aguarde as miniaturas. Arraste pela alça ☰ (ou, no computador, pela miniatura) para mudar a ordem: a página flutua sob o cursor até ser solta. use ⟳ para girar 90° (acumulativo) e 🗑 para excluir. O selo de cada página mostra a nova posição e a página original (ex.: “#2 · orig. 5”). Depois toque em “Salvar PDF”.',k:'organizar girar rodar excluir apagar ordem miniatura'},
 {c:2,t:'image',q:'Como converter imagens em PDF?',a:'Em “Imagens → PDF”, adicione PNG, JPG ou WEBP, reordene pela alça ☰, escolha folha (A4, Carta ou proporcional à imagem), orientação (retrato/paisagem) e margem de 0 a 50 mm, e converta. As imagens são convertidas internamente para JPEG (qualidade 90%, no máximo 2400 px no lado maior); transparência vira fundo branco.',k:'imagem png jpg jpeg webp converter foto'},
 {c:2,t:'print',q:'Como preparar um PDF para impressão?',a:'Em “Impressão”, escolha o PDF, a folha (A4 ou Carta), a margem de segurança em pontos (72 pt = 1 polegada) e o encaixe: “Conter” mantém a proporção; “Preencher” ocupa toda a área e pode cortar bordas. O MarPDF gera um novo PDF já ajustado; ele não controla a impressora nem abre a janela de impressão.',k:'imprimir impressao margem a4 carta escala'},
 {c:2,t:'pdf2img',q:'Como converter PDF em imagens?',a:'Em “PDF para imagens”, escolha o PDF, o formato (PNG ou JPG), a resolução (72 a 300 dpi) e, se quiser, as páginas (ex.: 1-3, 5; vazio = todas). Toque em “Converter em imagens” e baixe cada imagem ou todas em um ZIP. Cada página inteira vira uma imagem; a ferramenta não extrai imagens que já estavam dentro do PDF. Páginas muito grandes são limitadas a 6000 px no lado maior.',k:'pdf para imagem png jpg converter zip paginas'},
 {c:2,t:'compress',q:'Como comprimir um PDF?',a:'Em “Comprimir PDF”, escolha o arquivo e o nível. “Só otimizar a estrutura” mantém o texto, mas economiza pouco. Leve, Média e Alta transformam as páginas em imagens JPEG (150, 110 ou 80 dpi): o arquivo diminui mais, porém o texto deixa de ser selecionável. O MarPDF mostra o tamanho antes e depois e só oferece o download se o novo arquivo realmente ficou menor.',k:'comprimir reduzir diminuir tamanho peso compressao'},
 {c:4,t:'compress',q:'Por que meu PDF não ficou menor depois da compressão?',a:'PDFs de texto e vetores costumam já ser pequenos; transformá-los em imagens pode até aumentar o arquivo. Se o resultado não for menor, o MarPDF avisa e mantém o original. Tente um nível mais alto ou outro PDF.',k:'comprimir nao diminuiu maior tamanho'},
+{c:2,t:'edit',q:'Como editar textos e imagens que já estão no PDF?',a:'Em “Editar PDF”, abra o arquivo e deixe selecionado “Editar conteúdo”: os textos e imagens da página aparecem tracejados. Clique em um deles para editar o texto, mover (alça ✥), redimensionar imagens (◢) ou apagar (✕). Use a barra de formatação (fonte, tamanho, cor, negrito, itálico, sublinhado e alinhamento) e, ao terminar, toque em “Baixar PDF editado”.',k:'editar texto existente apagar mover imagem pdf conteudo word livre'},
+{c:2,t:'edit',q:'Como adicionar texto, imagem, assinatura, realce ou desenho ao PDF?',a:'Use as ferramentas <b>Texto</b> (toque na página e digite), <b>Imagem</b> (escolha um arquivo e ajuste posição e tamanho), <b>Assinatura</b> (desenhe no quadro e posicione), <b>Realçar</b> (arraste um retângulo translúcido) e <b>Desenhar</b> (à mão livre). “Desfazer” (Ctrl+Z) desfaz as adições e exclusões; o arquivo original não é alterado.',k:'adicionar texto imagem assinatura realcar desenhar escrever'},
+{c:4,t:'edit',q:'Como funciona a edição de um texto que já existe no PDF? É seguro?',a:'O MarPDF cobre o texto original com a cor do fundo e escreve o novo texto por cima, usando uma fonte padrão (Helvetica, Times ou Courier) parecida com a original. O conteúdo antigo continua dentro do arquivo, apenas escondido: não use para ocultar dados sigilosos. Em PDFs digitalizados (só imagem) não há texto para editar; use a ferramenta Texto. Texto girado e desenhos vetoriais não são detectados, e caracteres fora do alfabeto latino básico podem sair como “?”.',k:'seguro cobrir original sigilo redacao digitalizado fonte'},
 {c:2,t:null,q:'Como baixar o resultado?',a:'Ao terminar, o navegador baixa o arquivo pronto automaticamente. Se nada aparecer, procure na pasta de downloads e confira se o navegador não bloqueou o download.',k:'baixar download arquivo pronto salvar'},
 {c:3,t:'scan',q:'Como escanear documentos com a câmera?',a:'Toque em “Abrir câmera” (visor ao vivo) ou em “Câmera nativa” / “Da galeria”. Cada foto abre na hora no editor: ajuste a moldura, escolha o filtro (Original, Magic Color, Documento P&amp;B ou Escala de cinza), gire se precisar e toque em “Confirmar Página ➔”. A câmera volta sozinha para a próxima página, com o contador “📸 N Páginas Digitalizadas”. Ao terminar, toque em “Concluir / Ver Todas as Páginas”.',k:'scanner escanear camera foto recorte filtro passos'},
 {c:3,t:'scan',q:'Como reordenar, excluir ou editar páginas depois?',a:'Na tela de páginas, arraste pela alça ☰ para reordenar, use a lixeira para excluir e o ícone de lápis para reabrir o editor de uma página (recorte, filtro, rotação, brilho e contraste). “Aplicar este filtro a todas as páginas” muda todas de uma vez, “Adicionar fotos” acrescenta páginas ao lote e “Pré-visualizar ordem final” mostra o documento na ordem em que será gerado.',k:'adicionar mais paginas reordenar excluir ordem editar lote filtro todas'},
