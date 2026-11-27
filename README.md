@@ -40,6 +40,7 @@ O MarPDF é uma aplicação web de **arquivo único** (`index.html`) que reúne 
 - **Processamento local:** PDFs e imagens são lidos e gerados no seu próprio navegador; o código não envia os documentos a servidores.
 - **Mobile-first:** layout responsivo para celular, tablet e computador, com menu em hambúrguer no celular.
 - **Tema escuro único**, com identidade visual própria (azul-marinho e amarelo).
+- **Tela de abertura (splash)** com boas-vindas enquanto o site carrega; ela some sozinha e revela o menu principal.
 - **Central de Ajuda integrada**, com busca local, categorias e ajuda por ferramenta.
 
 ## Ferramentas
@@ -47,9 +48,10 @@ O MarPDF é uma aplicação web de **arquivo único** (`index.html`) que reúne 
 | Ferramenta | O que faz |
 |---|---|
 | 📷 **Scanner** | Captura páginas com a câmera (ou da galeria), recorta, aplica filtros e gera um PDF. |
-| 📎 **Juntar PDFs** | Une vários PDFs; mostra o número de páginas de cada arquivo, reordena (alça ☰ ou setas), remove e define o nome do arquivo final. |
-| ✂️ **Dividir / Extrair** | Extrai páginas por intervalos (`1-3, 5, 8-10`; `8-` vai até o fim) em um novo PDF. |
-| 🗂️ **Organizar páginas** | Miniaturas reais (PDF.js); reordena, gira 90° e exclui páginas, mostrando a posição nova e a original. |
+| 📎 **Juntar PDFs** | Une vários PDFs; mostra o número de páginas de cada arquivo, reordena (alça ☰ ou setas), remove, define o nome do arquivo final e mostra uma pré-visualização do documento final (todas as páginas, na ordem) antes de baixar. |
+| ✂️ **Dividir / Extrair** | Extrai páginas por intervalos (`1-3, 5, 8-10`; `8-` vai até o fim) em um novo PDF, com pré-visualização das páginas escolhidas antes de extrair. |
+| 🗂️ **Organizar páginas** | Miniaturas reais (PDF.js); reordena (a página flutua sob o cursor ao arrastar), gira 90° e exclui páginas, mostrando a posição nova e a original. |
+| ✏️ **Editar PDF** | Edição livre estilo editor de texto: clique nos textos e imagens da página para editar, mover ou apagar; adicione textos, imagens, assinaturas, realces e desenhos; formate fonte, tamanho, cor, negrito, itálico, sublinhado e alinhamento; desfaça e baixe o PDF atualizado. Ao editar um texto existente, o original é coberto com a cor do fundo (continua dentro do arquivo, não é redação segura). |
 | 🖼️ **Imagens para PDF** | Converte PNG, JPG e WEBP; folha proporcional, A4 ou Carta; retrato/paisagem; margem de 0 a 50 mm. |
 | 🖼️ **PDF para imagens** | Converte páginas (todas ou por intervalo) em PNG ou JPG, de 72 a 300 dpi, com download individual ou em ZIP. |
 | 🗜️ **Comprimir PDF** | Otimiza a estrutura ou rasteriza as páginas em JPEG (150, 110 ou 80 dpi); mostra o tamanho antes e depois e só oferece o download se o arquivo realmente diminuir. |
@@ -122,6 +124,14 @@ python -m http.server 8000
 | [OpenCV.js](https://docs.opencv.org/) | 4.9.0 (sob demanda) | Detecção de bordas e correção de perspectiva |
 | Google Fonts: Press Start 2P | — | Fonte do logotipo |
 
+## Identidade visual
+
+O MarPDF usa **somente o tema escuro**, sem opção de modo claro.
+
+| Cor | Hex | Uso |
+|---|---|---|
+| Azul-marinho | `#001561` | Fundo principal e superfícies escuras |
+| Amarelo | `#FDD405` | Botões, ações, destaques e ícones de realce |
 
 ## Estrutura do projeto
 
@@ -155,6 +165,7 @@ Pensado para navegadores modernos em computador, tablet e celular. Ainda não h�
 Ainda **não implementados**:
 
 - informações e metadados do PDF;
+- cancelar operações em andamento;
 - busca e filtros por categoria na tela de ferramentas;
 - PDFs protegidos por senha de abertura;
 - uso offline permanente (service worker ou bibliotecas embutidas);
@@ -162,8 +173,10 @@ Ainda **não implementados**:
 
 ## Autor
 
+Desenvolvido com ❤️ por **MAR1NHO**.
+
 - GitHub: [@fabiomar1nho](https://github.com/fabiomar1nho)
-- Instagram: [@fabio_mar1nho](https://www.instagram.com/fabio_mar1nho/)
+- Instagram: [@mar1nhodev](https://www.instagram.com/mar1nhodev/)
 
 ## Licença
 
