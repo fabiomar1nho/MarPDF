@@ -50,7 +50,7 @@ O MarPDF é uma aplicação web de **arquivo único** (`index.html`) que reúne 
 | 📷 **Scanner** | Captura páginas com a câmera (ou da galeria), recorta, aplica filtros e gera um PDF. |
 | 📎 **Juntar PDFs** | Une vários PDFs; mostra o número de páginas de cada arquivo, reordena (alça ☰ ou setas), remove, define o nome do arquivo final e mostra uma pré-visualização do documento final (todas as páginas, na ordem) antes de baixar. |
 | ✂️ **Dividir / Extrair** | Extrai páginas por intervalos (`1-3, 5, 8-10`; `8-` vai até o fim) em um novo PDF, com pré-visualização das páginas escolhidas antes de extrair. |
-| 🗂️ **Organizar páginas** | Miniaturas reais (PDF.js); reordena (a página flutua sob o cursor ao arrastar), gira 90° e exclui páginas, mostrando a posição nova e a original. |
+| 🗂️ **Organizar páginas** | Miniaturas reais (PDF.js); reordena (a página flutua sob o cursor ao arrastar), gira 90°, exclui e amplia (👁) cada página em um modal, mostrando a posição nova e a original. |
 | ✏️ **Editar PDF** | Edição livre estilo editor de texto: clique nos textos e imagens da página para editar, mover ou apagar; adicione textos, imagens, assinaturas, realces e desenhos; formate fonte, tamanho, cor, negrito, itálico, sublinhado e alinhamento; desfaça e baixe o PDF atualizado. Ao editar um texto existente, o original é coberto com a cor do fundo (continua dentro do arquivo, não é redação segura). |
 | 🖼️ **Imagens para PDF** | Converte PNG, JPG e WEBP; folha proporcional, A4 ou Carta; retrato/paisagem; margem de 0 a 50 mm. |
 | 🖼️ **PDF para imagens** | Converte páginas (todas ou por intervalo) em PNG ou JPG, de 72 a 300 dpi, com download individual ou em ZIP. |
@@ -62,20 +62,17 @@ O MarPDF é uma aplicação web de **arquivo único** (`index.html`) que reúne 
 
 ## Scanner com câmera
 
-Fluxo contínuo, sem trocar de tela entre uma página e outra:
+Fluxo em cinco telas:
 
-1. **Câmera → edição imediata.** "Abrir câmera" usa o visor ao vivo (`MediaDevices`, câmera traseira); também há "Câmera nativa" (`input capture`) e "Da galeria". Cada foto abre na hora em um editor de tela cheia com:
-   - recorte com **Cropper.js** (a moldura "gruda" nas bordas da foto);
-   - filtros em tempo real: **Original**, **Magic Color**, **Documento P&B** e **Escala de cinza**;
-   - rotação de 90°, brilho e contraste;
-   - **Refazer Foto** ou **Confirmar Página ➔**.
-2. **Ciclo de páginas.** Ao confirmar, a câmera volta automaticamente, com o contador "📸 N Páginas Digitalizadas" e o botão "Concluir / Ver Todas as Páginas (N)".
-3. **Páginas do lote.** Miniaturas reordenáveis (mouse ou toque), exclusão, edição individual, "Aplicar este filtro a todas as páginas", "Adicionar fotos" e pré-visualização da ordem final.
-4. **Exportar.** Nome do arquivo (padrão `Documento_ano-mês-dia_hora-minuto`), tamanho da página (proporcional, A4 ou Carta), orientação, margens (sem margem, 5 mm ou 10 mm), **Salvar e Baixar PDF** e **Compartilhar PDF** (Web Share API, disponível só em navegadores que permitem compartilhar arquivos).
+1. **Câmera ao vivo:** `getUserMedia` com câmera traseira preferida (`facingMode: ideal environment`), vídeo com um `<canvas>` sobreposto para a moldura, troca entre câmera frontal e traseira, lanterna (quando o hardware permite), pausar/retomar, aviso de pouca luz e captura manual. A análise usa o **OpenCV.js** em resolução reduzida (≈ 320 px, cerca de 6 vezes por segundo, com `requestAnimationFrame` e descarte de quadros atrasados): escala de cinza, desfoque, bordas (Canny) e contornos, até achar um quadrilátero válido (área, convexidade e ângulos). Os 4 cantos são suavizados entre quadros.
+2. **Captura:** manual ou **automática** (só dispara com cantos estáveis por ≈ 1,2 s, área mínima, luz razoável e nitidez estimada pela variância do Laplaciano, com intervalo de bloqueio após cada foto). A foto usa o quadro de vídeo na maior resolução do stream (até 4096 px de lado).
+3. **Ajuste dos cantos:** 4 pontos arrastáveis (mouse ou toque) com **lupa**, sem permitir quadrilátero cruzado ou fora da imagem; “Redefinir” volta à detecção original; se nada for detectado, a moldura manual é usada.
+4. **Aprimoramento:** correção de perspectiva (OpenCV.js; alternativa em JavaScript puro se a biblioteca não carregar) e filtros não destrutivos (Original, Cinza, P&B, Alto contraste, Documento colorido) com brilho, contraste, nitidez, exposição e intensidade do P&B.
+5. **Páginas e exportação:** miniaturas reordenáveis, duplicar, excluir, reabrir cantos e filtros; PDF em A4, Carta ou proporcional, orientação automática, margens, qualidade ajustável e nome personalizado; baixar ou compartilhar (Web Share API).
 
-**Recursos experimentais e opcionais:** "Automático" (sugere a moldura sobre a folha) e "Perspectiva" (4 pontos arrastáveis para endireitar a imagem) usam o **OpenCV.js**, carregado somente quando você os aciona. Nada é aplicado sem a sua confirmação, a foto original é mantida e, se a detecção falhar, o recorte manual continua disponível.
+Tudo roda no navegador. Ao sair do scanner (ou cancelar), a câmera é liberada (`MediaStreamTrack.stop()`) e a memória das imagens é limpa.
 
-Sair do scanner (ou cancelar) reinicia a ferramenta por completo: libera a câmera, destrói o Cropper e descarta as páginas, sem precisar recarregar a página.
+**Limitações conhecidas:** o OpenCV.js é baixado de uma CDN (a detecção em tempo real exige internet na primeira vez; sem ele, há captura manual e moldura manual); a análise roda na thread principal (a resolução reduzida a mantém leve); os limites de nitidez e de luz são estimativas; a captura usa a resolução do stream de vídeo, não a foto de sensor completo (`ImageCapture`).
 
 ## Privacidade
 
@@ -119,7 +116,6 @@ python -m http.server 8000
 | [Font Awesome](https://fontawesome.com/) | 6.5.1 | Ícones |
 | [PDF-Lib](https://pdf-lib.js.org/) | 1.17.1 | Criar, unir, extrair e girar PDFs |
 | [PDF.js](https://mozilla.github.io/pdf.js/) | 3.11.174 | Miniaturas e renderização das páginas |
-| [Cropper.js](https://fengyuanchen.github.io/cropperjs/) | 1.6.1 | Recorte manual |
 | [JSZip](https://stuk.github.io/jszip/) | 3.10.1 | ZIP das imagens (PDF para imagens) |
 | [OpenCV.js](https://docs.opencv.org/) | 4.9.0 (sob demanda) | Detecção de bordas e correção de perspectiva |
 | Google Fonts: Press Start 2P | — | Fonte do logotipo |
@@ -176,7 +172,7 @@ Ainda **não implementados**:
 Desenvolvido com ❤️ por **MAR1NHO**.
 
 - GitHub: [@fabiomar1nho](https://github.com/fabiomar1nho)
-- Instagram: [@mar1nhodev](https://www.instagram.com/mar1nhodev/)
+- Instagram: [@fabio_mar1nho](https://www.instagram.com/fabio_mar1nho/)
 
 ## Licença
 
@@ -184,4 +180,4 @@ Distribuído sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE).
 
 ## Créditos
 
-Construído com [PDF-Lib](https://pdf-lib.js.org/), [PDF.js](https://mozilla.github.io/pdf.js/), [Cropper.js](https://fengyuanchen.github.io/cropperjs/), [JSZip](https://stuk.github.io/jszip/), [OpenCV.js](https://docs.opencv.org/), [Tailwind CSS](https://tailwindcss.com/) e [Font Awesome](https://fontawesome.com/).
+Construído com [PDF-Lib](https://pdf-lib.js.org/), [PDF.js](https://mozilla.github.io/pdf.js/), [JSZip](https://stuk.github.io/jszip/), [OpenCV.js](https://docs.opencv.org/), [Tailwind CSS](https://tailwindcss.com/) e [Font Awesome](https://fontawesome.com/).
