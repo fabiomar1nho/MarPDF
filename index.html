@@ -23,12 +23,10 @@ try{
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config={darkMode:'class'}</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
 <!-- Fonte Retrô (Press Start 2P) -->
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style id="splash-css">
 /* Tela de abertura (Splash Screen) */
@@ -99,9 +97,6 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .tg{@apply ring-2 ring-yellow-400}
 .row{@apply flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900}
 }
-.cropper-point{transform:scale(2.4);opacity:1;background:#fdda02}
-.cropper-line{background:#fdda02}
-.cropper-view-box{outline-color:#fdda02}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #fdda02;outline-offset:2px}
 </style>
 </head>
@@ -182,7 +177,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
   <!-- 1. CÂMERA -->
   <div id="sc1" class="space-y-4">
-    <p class="text-sm text-slate-500 dark:text-slate-400">Fotografe a página: ela abre na hora para ajuste e, ao confirmar, a câmera volta para a próxima.</p>
+    <p class="text-sm text-slate-500 dark:text-slate-400">A câmera detecta as bordas do documento ao vivo. Capture manualmente ou deixe a captura automática disparar quando o enquadramento estiver bom; depois ajuste os cantos, aplique filtros e siga para a próxima página.</p>
     <div class="flex flex-wrap gap-2">
       <button class="btn flex-1 !min-h-[56px] text-base" onclick="vfOpen()"><i class="fa-solid fa-camera"></i> Abrir câmera</button>
       <button class="btn2" onclick="scCam.click()"><i class="fa-solid fa-mobile-screen"></i> Câmera nativa</button>
@@ -195,26 +190,27 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     </div>
   </div>
 
-  <!-- 3. PÁGINAS DO LOTE -->
+  <!-- 4. PÁGINAS -->
   <div id="sc3" class="hidden space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm text-slate-500 dark:text-slate-400">Arraste pela alça <i class="fa-solid fa-grip"></i> para reordenar. <i class="fa-solid fa-pen-to-square"></i> abre o editor (recorte, filtro, rotação) da página.</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Arraste pela alça <i class="fa-solid fa-grip"></i> para reordenar. <i class="fa-solid fa-vector-square"></i> reajusta os cantos, <i class="fa-solid fa-wand-magic-sparkles"></i> abre filtros e ajustes e <i class="fa-solid fa-copy"></i> duplica a página.</p>
       <b id="s3N" class="text-sm"></b>
     </div>
     <div id="scG" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
     <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
       <b class="text-sm">Aplicar este filtro a todas as páginas</b>
-      <div id="scAF" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      <div id="scAF" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
     </div>
     <div class="flex flex-wrap gap-2">
-      <button class="btn2" onclick="scAddMore()"><i class="fa-solid fa-plus"></i> Adicionar fotos</button>
+      <button class="btn2" onclick="scStep(1);vfOpen()"><i class="fa-solid fa-camera"></i> Adicionar pela câmera</button>
+      <button class="btn2" onclick="scGal.click()"><i class="fa-solid fa-images"></i> Da galeria</button>
       <button class="btn2" onclick="scCancel()"><i class="fa-solid fa-trash-can"></i> Descartar tudo</button>
       <button class="btn2" onclick="scPreview()"><i class="fa-solid fa-eye"></i> Pré-visualizar ordem final</button>
       <button id="s3Go" class="btn flex-1" onclick="scStep(4)">Continuar para exportar ➔</button>
     </div>
   </div>
 
-  <!-- 4. EXPORTAÇÃO -->
+  <!-- 5. EXPORTAÇÃO -->
   <div id="sc4" class="hidden space-y-4">
     <h3 class="font-bold text-lg">Exportar PDF</h3>
     <div><label class="lb" for="scName">Nome do arquivo</label><input id="scName" class="inp"></div>
@@ -223,6 +219,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
       <div><label class="lb" for="scOr">Orientação</label><select id="scOr" class="inp"><option value="auto">Automática</option><option value="p">Retrato</option><option value="l">Paisagem</option></select></div>
       <div><label class="lb" for="scMg">Margens</label><select id="scMg" class="inp"><option value="0">Sem margem</option><option value="5">Margem estreita (5 mm)</option><option value="10">Margem padrão (10 mm)</option></select></div>
     </div>
+    <div><label class="lb" for="scQ">Qualidade da imagem: <b id="scQv">85</b>% <span class="font-normal">(menor = arquivo menor)</span></label><input id="scQ" type="range" min="50" max="95" value="85" class="w-full h-8"></div>
     <p id="scSum" class="text-sm text-slate-500 dark:text-slate-400"></p>
     <div class="flex flex-col sm:flex-row gap-2">
       <button id="scGo" class="btn flex-1 !min-h-[56px]"><i class="fa-solid fa-file-arrow-down"></i> Salvar e Baixar PDF</button>
@@ -232,29 +229,78 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     <div class="flex flex-wrap gap-2"><button class="btn2" onclick="scStep(3)">← Voltar às páginas</button><button class="btn2" onclick="scCancel()"><i class="fa-solid fa-xmark"></i> Cancelar e recomeçar</button></div>
   </div>
 
-  <!-- EDITOR IMEDIATO (tela cheia) -->
-  <div id="ed" class="hidden fixed inset-0 !mt-0 z-[45] bg-slate-900 text-white flex flex-col">
-    <div class="flex items-center justify-between gap-3 p-3">
-      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="edNo()" aria-label="Descartar e voltar"><i class="fa-solid fa-xmark"></i></button>
-      <div class="text-center min-w-0"><b id="edT" class="block text-sm"></b><span id="scSt" role="status" aria-live="polite" class="block text-xs text-indigo-200"></span></div>
-      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="edRot()" aria-label="Girar 90 graus"><i class="fa-solid fa-rotate-right"></i></button>
-    </div>
-    <div class="flex-1 min-h-0 px-2"><div style="width:100%;height:100%"><img id="edI" alt="Foto para enquadrar" style="display:block;max-width:100%;max-height:100%"></div></div>
-    <div class="p-3 space-y-2">
-      <div id="edF" class="grid grid-cols-4 gap-2"></div>
-      <div id="edA" class="hidden grid grid-cols-2 gap-4 text-xs font-semibold">
-        <label>Brilho<input id="edB" type="range" min="-100" max="100" value="0" class="w-full h-8"></label>
-        <label>Contraste<input id="edK" type="range" min="0.5" max="2" step="0.05" value="1" class="w-full h-8"></label>
+  <!-- TELA 1: CÂMERA AO VIVO COM DETECÇÃO -->
+  <div id="vf" class="hidden fixed inset-0 !mt-0 z-40 bg-black text-white flex flex-col">
+    <div class="flex items-center justify-between gap-2 p-3">
+      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="vfClose()" aria-label="Fechar câmera"><i class="fa-solid fa-xmark"></i></button>
+      <span id="vfCnt" role="status" aria-live="polite" class="px-3 py-2 rounded-full bg-white/15 font-bold text-xs sm:text-sm"></span>
+      <div class="flex gap-2">
+        <button id="vfSw" class="ib hidden !bg-white/10 !border-white/20 !text-white" onclick="camSwitch()" aria-label="Alternar entre câmera frontal e traseira"><i class="fa-solid fa-camera-rotate"></i></button>
+        <button id="vfTo" class="ib hidden !bg-white/10 !border-white/20 !text-white" onclick="camTorch()" aria-label="Lanterna" aria-pressed="false"><i class="fa-solid fa-bolt"></i></button>
+        <button id="vfPa" class="ib !bg-white/10 !border-white/20 !text-white" onclick="camPause()" aria-label="Pausar visualização"><i class="fa-solid fa-pause"></i></button>
       </div>
-      <div class="grid grid-cols-4 gap-2">
-        <button class="sb" onclick="edAll()"><i class="fa-solid fa-expand"></i><span>Selecionar tudo</span></button>
-        <button class="sb" onclick="edAuto()"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Automático</span></button>
-        <button class="sb" onclick="edPersp()"><i class="fa-solid fa-vector-square"></i><span>Perspectiva</span></button>
-        <button class="sb" onclick="$('edA').classList.toggle('hidden')"><i class="fa-solid fa-sliders"></i><span>Brilho / Contraste</span></button>
+    </div>
+    <div class="flex-1 min-h-0 relative">
+      <video id="vfV" playsinline muted autoplay class="absolute inset-0 w-full h-full object-contain bg-black"></video>
+      <canvas id="vfO" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+      <div id="vfF" class="absolute inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-150"></div>
+      <div class="absolute top-2 inset-x-2 flex flex-col items-center gap-1 pointer-events-none">
+        <span id="vfSt" role="status" aria-live="polite" class="px-3 py-1.5 rounded-full bg-black/65 text-xs font-semibold text-center max-w-full"></span>
+        <div class="w-40 h-1.5 rounded-full bg-white/25 overflow-hidden"><div id="vfPr" class="h-full bg-green-500" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="p-4 flex items-center justify-between gap-3">
+      <button id="vfMd" class="btn2 !min-h-[48px] !px-3 text-xs w-32 sm:w-40" onclick="camMode()"><i class="fa-solid fa-hand"></i> Manual</button>
+      <button id="vfS" class="w-20 h-20 rounded-full bg-white border-4 border-indigo-400 active:scale-90 transition shrink-0" aria-label="Capturar"></button>
+      <button id="vfDone" class="btn w-32 sm:w-40 !px-2 !min-h-[56px] text-xs" onclick="scDone()" disabled></button>
+    </div>
+  </div>
+
+  <!-- TELA 2: AJUSTE DOS 4 CANTOS (com lupa) -->
+  <div id="adj" class="hidden fixed inset-0 !mt-0 z-[45] bg-slate-900 text-white flex flex-col">
+    <div class="flex items-center justify-between gap-3 p-3">
+      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="adBack()" aria-label="Voltar"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="text-center min-w-0"><b id="adT" class="block text-sm"></b><span id="scSt" role="status" aria-live="polite" class="block text-xs text-slate-300"></span></div>
+      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="adRot()" aria-label="Girar 90 graus"><i class="fa-solid fa-rotate-right"></i></button>
+    </div>
+    <div id="adW" class="flex-1 min-h-0 relative flex items-center justify-center p-2 overflow-hidden">
+      <div id="adSt" class="relative" style="touch-action:none"><canvas id="adC" class="block rounded"></canvas><svg id="adS" class="absolute inset-0 w-full h-full" preserveAspectRatio="none" style="touch-action:none"></svg></div>
+      <canvas id="adL" width="140" height="140" class="hidden absolute rounded-full border-2 border-white shadow-xl pointer-events-none" style="width:120px;height:120px;z-index:5"></canvas>
+    </div>
+    <div class="p-3 space-y-2">
+      <p class="text-xs text-center text-slate-300">Arraste os 4 pontos até os cantos do documento. A lupa mostra a região ampliada.</p>
+      <div class="flex gap-2">
+        <button class="btn2 !min-h-[52px]" onclick="adReset()"><i class="fa-solid fa-rotate-left"></i> Redefinir</button>
+        <button id="adBk" class="btn2 flex-1 !min-h-[52px]" onclick="adBack()"></button>
+        <button class="btn flex-1 !min-h-[52px]" onclick="adOk()"><i class="fa-solid fa-check"></i> Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA 3: APRIMORAMENTO (filtros e ajustes não destrutivos) -->
+  <div id="enh" class="hidden fixed inset-0 !mt-0 z-[45] bg-slate-900 text-white flex flex-col">
+    <div class="flex items-center justify-between gap-3 p-3">
+      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="enCancel()" aria-label="Descartar"><i class="fa-solid fa-xmark"></i></button>
+      <b id="enT" class="text-sm"></b>
+      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="enRe()" aria-label="Reajustar os cantos" title="Reajustar os cantos"><i class="fa-solid fa-vector-square"></i></button>
+    </div>
+    <div class="flex-1 min-h-0 flex items-center justify-center p-2"><canvas id="enV" class="rounded-lg shadow-xl bg-white" style="max-width:100%;max-height:100%;width:auto;height:auto"></canvas></div>
+    <div class="p-3 space-y-2">
+      <div id="enF" class="grid grid-cols-5 gap-2"></div>
+      <div id="enA" class="hidden grid grid-cols-2 gap-x-4 gap-y-1 text-xs font-semibold">
+        <label>Brilho<input id="enSb" type="range" min="-100" max="100" value="0" class="w-full h-7"></label>
+        <label>Contraste<input id="enSc" type="range" min="-100" max="100" value="0" class="w-full h-7"></label>
+        <label>Nitidez<input id="enSs" type="range" min="0" max="100" value="0" class="w-full h-7"></label>
+        <label>Exposição<input id="enSe" type="range" min="-100" max="100" value="0" class="w-full h-7"></label>
+        <label id="enLt" class="col-span-2">Intensidade do preto e branco<input id="enSt" type="range" min="0" max="100" value="50" class="w-full h-7"></label>
       </div>
       <div class="flex gap-2">
-        <button id="edNo" class="btn2 flex-1 !min-h-[52px]" onclick="edNo()"></button>
-        <button id="edOk" class="btn flex-1 !min-h-[52px]" onclick="edOk()"></button>
+        <button class="btn2 !min-h-[46px] !px-3 text-sm" onclick="$('enA').classList.toggle('hidden')"><i class="fa-solid fa-sliders"></i> Ajustes</button>
+        <button class="btn2 !min-h-[46px] !px-3 text-sm" onclick="enRestore()"><i class="fa-solid fa-rotate-left"></i> Restaurar</button>
+      </div>
+      <div class="flex gap-2">
+        <button id="enDone" class="btn2 flex-1 !min-h-[52px]" onclick="enCommit('done')"></button>
+        <button id="enAdd" class="btn flex-1 !min-h-[52px]" onclick="enCommit('add')"></button>
       </div>
     </div>
   </div>
@@ -263,24 +309,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   <div id="pv" class="hidden fixed inset-0 !mt-0 z-[45] bg-slate-900 text-white flex flex-col">
     <div class="flex items-center justify-between p-3"><b>Ordem final do documento</b><button class="ib !bg-white/10 !border-white/20 !text-white" onclick="scPvClose()" aria-label="Fechar pré-visualização"><i class="fa-solid fa-xmark"></i></button></div>
     <div id="pvL" class="flex-1 overflow-y-auto px-3 pb-6 space-y-4 max-w-2xl w-full mx-auto"></div>
-  </div>
-
-  <!-- Visor ao vivo (MediaDevices) -->
-  <div id="vf" class="hidden fixed inset-0 !mt-0 z-40 bg-black text-white flex flex-col">
-    <div class="flex items-center justify-between p-3">
-      <button class="ib !bg-white/10 !border-white/20 !text-white" onclick="vfClose()" aria-label="Fechar câmera"><i class="fa-solid fa-xmark"></i></button>
-      <span id="vfCnt" role="status" aria-live="polite" class="px-4 py-2 rounded-full bg-white/15 font-bold text-xs sm:text-sm"></span>
-      <span class="w-10"></span>
-    </div>
-    <div class="flex-1 min-h-0 relative flex items-center justify-center">
-      <video id="vfV" playsinline muted autoplay class="absolute inset-0 w-full h-full object-contain bg-black"></video>
-      <div id="vfF" class="absolute inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-150"></div>
-    </div>
-    <div class="p-4 flex items-center justify-between gap-3">
-      <span class="w-32 sm:w-40"></span>
-      <button id="vfS" class="w-20 h-20 rounded-full bg-white border-4 border-indigo-400 active:scale-90 transition shrink-0" aria-label="Tirar foto"></button>
-      <button id="vfDone" class="btn w-32 sm:w-40 !px-2 !min-h-[56px] text-xs" onclick="scDone()" disabled></button>
-    </div>
   </div>
 </section>
 
@@ -320,12 +348,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
 <section id="t-organize" class="tool card hidden">
   <h2 class="text-xl font-bold"><i class="fa-solid fa-table-cells-large text-[#2af8fc]"></i> Editor visual de páginas</h2>
-  <p class="text-sm text-slate-500 dark:text-slate-400">Arraste pela alça <i class="fa-solid fa-grip"></i> (ou, no computador, pela própria miniatura) para reordenar: a página flutua sob o cursor até ser solta. ⟳ gira e 🗑 exclui. O selo mostra a nova posição e a página original.</p>
+  <p class="text-sm text-slate-500 dark:text-slate-400">Arraste pela alça <i class="fa-solid fa-grip"></i> (ou, no computador, pela própria miniatura) para reordenar: a página flutua sob o cursor até ser solta. 👁 amplia a página, ⟳ gira e 🗑 exclui. O selo mostra a nova posição e a página original.</p>
   <label class="dz" id="ogD"><i class="fa-solid fa-cloud-arrow-up text-3xl"></i><span>Arraste um PDF aqui ou toque para escolher</span><input id="ogIn" type="file" accept="application/pdf" hidden></label>
   <p id="ogP" class="text-sm font-semibold text-indigo-600 dark:text-indigo-300"></p>
   <div id="ogG" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
   <div><label class="lb">Nome do arquivo final</label><input id="ogN" class="inp" placeholder="organizado"></div>
   <button id="ogGo" class="btn w-full"><i class="fa-solid fa-floppy-disk"></i> Salvar PDF</button>
+  <div id="ogLb" class="hidden fixed inset-0 !mt-0 z-[60] bg-black/85 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Visualização ampliada da página" onclick="if(event.target===this)ogViewClose()">
+    <button id="ogLbX" class="ib absolute top-3 right-3 !bg-white/10 !border-white/20 !text-white" onclick="ogViewClose()" aria-label="Fechar visualização" title="Fechar (Esc)"><i class="fa-solid fa-xmark"></i></button>
+    <div class="flex flex-col items-center gap-2 max-w-full">
+      <div class="relative flex items-center justify-center" style="min-width:120px;min-height:120px">
+        <canvas id="ogLbC" class="rounded-md shadow-2xl bg-white" style="max-width:94vw;max-height:80vh;width:auto;height:auto"></canvas>
+        <div id="ogLbS" class="absolute inset-0 flex items-center justify-center text-white" role="status" aria-label="Carregando página"><i class="fa-solid fa-circle-notch fa-spin text-3xl"></i></div>
+      </div>
+      <p id="ogLbT" class="text-sm text-white/90 text-center"></p>
+    </div>
+  </div>
 </section>
 
 <section id="t-image" class="tool card hidden">
@@ -468,7 +506,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 </main>
 
   <!-- Redes Sociais e Copyright -->
-  <div class="flex flex-wrap items-center justify-center gap-5 mt-0 pt-2 pb-4 text-xs">
+  <footer class="flex flex-wrap items-center justify-center gap-5 mt-0 pt-2 pb-4 text-xs border-t border-slate-200/70 dark:border-slate-800">
     <a href="https://github.com/fabiomar1nho" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 hover:text-slate-800 dark:hover:text-white transition-colors">
       <i class="fa-brands fa-github text-sm"></i> GitHub
     </a>
@@ -478,21 +516,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     </a>
     <span class="text-slate-300 dark:text-slate-700">•</span>
     <span>Copyright &copy; 2026 fabiomar1nho</span>
-  </div>
 </footer>
 
-<div id="qd" class="hidden fixed inset-0 z-[48] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
-  <div class="bg-white dark:bg-slate-800 w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl p-4 space-y-3 max-h-screen overflow-y-auto">
-    <div class="flex items-center justify-between"><h3 class="font-bold"><i class="fa-solid fa-vector-square text-indigo-500"></i> Revisar bordas da folha</h3><button class="ib" onclick="quadEnd(false)" aria-label="Cancelar"><i class="fa-solid fa-xmark"></i></button></div>
-    <p id="qdMsg" class="text-sm text-slate-500 dark:text-slate-400" role="status"></p>
-    <div class="flex justify-center bg-slate-100 dark:bg-slate-900 rounded-xl p-2">
-      <div class="relative inline-block leading-none"><canvas id="qc" style="max-width:100%;max-height:52vh;width:auto;height:auto;display:block"></canvas><svg id="qs" class="absolute inset-0 w-full h-full" preserveAspectRatio="none" style="touch-action:none"></svg></div>
-    </div>
-    <div class="flex flex-wrap gap-2"><button class="btn2" onclick="quadEnd(false)">Cancelar</button><button class="btn flex-1" onclick="quadEnd(true)"><i class="fa-solid fa-check"></i> Confirmar e endireitar</button></div>
-  </div>
-</div>
-
-<!-- Processando -->
 <div id="ld" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-6">
   <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-xs text-center space-y-3 shadow-xl">
     <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-500"></i>
@@ -600,7 +625,7 @@ const R={
 };
 function gal(k,box){
   $(box).innerHTML=S[k].map((x,i)=>{
-    const ex=k==='sc'?`<button class="ib" aria-label="Editar página" title="Editar página" onclick="scEdit(${i})"><i class="fa-solid fa-pen-to-square"></i></button>`:k==='og'?`<button class="ib" onclick="rot(${i})"><i class="fa-solid fa-rotate-right"></i></button>`:'';
+    const ex=k==='sc'?`<button class="ib" aria-label="Reajustar cantos" title="Reajustar cantos" onclick="scAdjust(${i})"><i class="fa-solid fa-vector-square"></i></button><button class="ib" aria-label="Filtros e ajustes" title="Filtros e ajustes" onclick="scEnhance(${i})"><i class="fa-solid fa-wand-magic-sparkles"></i></button><button class="ib" aria-label="Duplicar página" title="Duplicar página" onclick="scDup(${i})"><i class="fa-solid fa-copy"></i></button>`:k==='og'?`<button class="ib" aria-label="Ampliar página" title="Ampliar página" onclick="ogView(${i})"><i class="fa-solid fa-eye"></i></button><button class="ib" aria-label="Girar página" title="Girar 90°" onclick="rot(${i})"><i class="fa-solid fa-rotate-right"></i></button>`:'';
     const lab=k==='og'?`#${i+1} · orig. ${x.i+1}`:`${i+1}`;
     return `<div class="th" data-k="${k}" data-i="${i}"><img src="${x.url}" alt="" draggable="false" style="transform:rotate(${x.rot||0}deg)"><span class="bd">${lab}</span><div class="flex flex-wrap items-center justify-between mt-1"><span data-h class="gr"><i class="fa-solid fa-grip"></i></span><div class="flex gap-1">${ex}<button class="ib" onclick="del('${k}',${i})"><i class="fa-solid fa-trash text-rose-500"></i></button></div></div></div>`}).join('')||'<p class="col-span-full text-sm text-slate-500">Nada por aqui ainda.</p>';
 }
@@ -651,44 +676,13 @@ document.addEventListener('pointercancel',()=>{if(D){const k=D.k;dragClean();D=n
 Object.values(R).forEach(f=>f());
 
 /* ---------- processamento de imagem (recorte + filtros) ---------- */
-function proc(src,cr,o,max){
-  const sw=src.width*cr.w,sh=src.height*cr.h,k=Math.min(1,max/Math.max(sw,sh));
-  const w=Math.max(1,Math.round(sw*k)),h=Math.max(1,Math.round(sh*k));
-  const c=document.createElement('canvas');c.width=w;c.height=h;
-  const x=c.getContext('2d',{willReadFrequently:true});
-  x.fillStyle='#fff';x.fillRect(0,0,w,h);
-  x.drawImage(src,src.width*cr.x,src.height*cr.y,sw,sh,0,0,w,h);
-  const f=o.f,b=+o.b||0,ct=+o.c||1;
-  if(f==='orig'&&!b&&ct===1)return c;
-  const im=x.getImageData(0,0,w,h),d=im.data;let bg=null;
-  if(f==='magic'||f==='bw'){ // estima a iluminação do fundo para remover sombras
-    const s=document.createElement('canvas');s.width=Math.max(1,w>>4);s.height=Math.max(1,h>>4);
-    s.getContext('2d').drawImage(c,0,0,s.width,s.height);
-    const u=document.createElement('canvas');u.width=w;u.height=h;const ux=u.getContext('2d',{willReadFrequently:true});
-    ux.imageSmoothingQuality='high';ux.drawImage(s,0,0,w,h);bg=ux.getImageData(0,0,w,h).data;
-  }
-  for(let i=0;i<d.length;i+=4){
-    let r=d[i],g=d[i+1],bl=d[i+2];
-    if(bg){
-      r=Math.min(255,r/Math.max(bg[i],1)*255);g=Math.min(255,g/Math.max(bg[i+1],1)*255);bl=Math.min(255,bl/Math.max(bg[i+2],1)*255);
-      if(f==='bw'){const y=clamp((((r+g+bl)/3)-110)*255/90,0,255);r=g=bl=y}
-      else{ // Magic Color: sem sombras, mais contraste e cor realçada
-        r=clamp((r-40)*255/195,0,255);g=clamp((g-40)*255/195,0,255);bl=clamp((bl-40)*255/195,0,255);
-        const y=.299*r+.587*g+.114*bl;r=clamp(y+(r-y)*1.3,0,255);g=clamp(y+(g-y)*1.3,0,255);bl=clamp(y+(bl-y)*1.3,0,255);
-      }
-    }else if(f==='gray'){const y=.299*r+.587*g+.114*bl,v=clamp(y*1.1+18,0,255);r=g=bl=v}
-    d[i]=clamp((r-128)*ct+128+b,0,255);d[i+1]=clamp((g-128)*ct+128+b,0,255);d[i+2]=clamp((bl-128)*ct+128+b,0,255);
-  }
-  x.putImageData(im,0,0);return c;
-}
 async function toCanvas(file,max=2400){
   const bmp=await createImageBitmap(file),k=Math.min(1,max/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
   return c;
 }
-const cvBytes=async c=>{const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return {bytes:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height}};
-function thumb(it){it.url=proc(it.src,it.cr,it,320).toDataURL('image/jpeg',.7)}
+const cvBytes=async(c,q=.9)=>{const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));return {bytes:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height}};
 /* OpenCV.js sob demanda */
 const CV={s:'idle'};let cvP=null,cvEl=null;
 const CVT={idle:'não carregado (só é baixado se você ativar a detecção)',load:'carregando…',ok:'pronto',fail:'falha ao carregar; o recorte manual continua disponível',off:'sem internet; o recorte manual continua disponível'};
@@ -713,117 +707,177 @@ function loadCV(){
   });
   return cvP;
 }
-function detectQuad(src){
-  const k=Math.min(1,600/Math.max(src.width,src.height)),w=Math.round(src.width*k),h=Math.round(src.height*k);
-  const t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(src,0,0,w,h);
-  const M=[],T=m=>{M.push(m);return m};
+/* ================= SCANNER v2: câmera com detecção em tempo real, ajuste de cantos, filtros e PDF ================= */
+const STEPS=[['Capturar >',1],['Páginas >',3],['Exportar',4]];
+const FILT=[['orig','image','Original'],['gray','circle-half-stroke','Cinza'],['bw','file-lines','P&B'],['contrast','bolt','Alto contraste'],['color','palette','Doc. colorido']];
+const ADJ0=()=>({b:0,c:0,s:0,e:0,t:50});
+const SC={it:null,real:null,mode:'new',from:'cam',k:1,drag:null,reEnh:false,last:{f:'orig',adj:ADJ0()}};
+const CAM={stream:null,track:null,facing:'environment',torch:false,canTorch:false,paused:false,run:false,hold:false,resume:false,mirror:false,raf:0,last:0,mode:'manual',wk:null,tgt:null,disp:null,prev:null,miss:0,stableT:0,lock:0,ok:false,area:0,sol:0,info:{},txt:''};
+const STABLE_MS=1200,SHARP_MIN=15,MIN_AREA=.25;
+let GQ=[],nameDirty=false,uid=0,enRaf=0;
+var scSaved=false;
+var X=null; /* PDF em cache (invalidado quando as páginas ou as opções mudam) */
+const tick=()=>new Promise(r=>setTimeout(r));
+const stepCls=(on,done)=>'rounded-xl py-2 px-1 '+(on?'border-2 border-dashed border-slate-500 text-slate-200 font-semibold shadow-sm':done?'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200':'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400');
+$('scSteps').innerHTML=STEPS.map((t,i)=>`<li data-s="${t[1]}" class="${stepCls(i===0,false)}"><span class="block text-base">${i+1}</span>${t[0]}</li>`).join('');
+$('enF').innerHTML=FILT.map(f=>`<button class="sb" data-f="${f[0]}" onclick="enFilt('${f[0]}')"><i class="fa-solid fa-${f[1]}"></i><span>${f[2]}</span></button>`).join('');
+$('scAF').innerHTML=FILT.map(f=>`<button class="btn2 !min-h-[44px] !px-3 text-sm" onclick="scAll('${f[0]}')"><i class="fa-solid fa-${f[1]}"></i> ${f[2]}</button>`).join('');
+const dtName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `Documento_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`};
+function rotC(c){const r=document.createElement('canvas');r.width=c.height;r.height=c.width;const x=r.getContext('2d');x.translate(r.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return r}
+function canShareFiles(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'])],'a.pdf',{type:'application/pdf'})]}))}catch(e){return false}}
+
+/* ---------- geometria ---------- */
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const maxD=(a,b)=>Math.max(...a.map((q,i)=>dist(q,b[i])));
+const defQuad=(w,h,m=.06)=>[[w*m,h*m],[w*(1-m),h*m],[w*(1-m),h*(1-m)],[w*m,h*(1-m)]];
+const clonePts=p=>p?p.map(q=>q.slice()):null;
+function orderPts(p){const s=p.map(q=>q[0]+q[1]),d=p.map(q=>q[0]-q[1]);return [p[s.indexOf(Math.min(...s))],p[d.indexOf(Math.max(...d))],p[s.indexOf(Math.max(...s))],p[d.indexOf(Math.min(...d))]]} /* sup. esq., sup. dir., inf. dir., inf. esq. */
+/* quadrilátero válido: dentro da imagem, convexo, sem cruzamento, ordem horária e área mínima */
+function quadOK(p,w,h){
+  if(p.some(q=>q[0]<-1||q[1]<-1||q[0]>w+1||q[1]>h+1))return false;
+  for(let i=0;i<4;i++){const a=p[i],b=p[(i+1)%4],c=p[(i+2)%4];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<=0)return false}
+  const ar=Math.abs(p.reduce((s,q,i)=>{const r=p[(i+1)%4];return s+q[0]*r[1]-r[0]*q[1]},0))/2;
+  return ar>=w*h*.02;
+}
+function angOK(p){
+  for(let i=0;i<4;i++){
+    const a=p[(i+3)%4],b=p[i],c=p[(i+1)%4],v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];
+    const cos=(v1[0]*v2[0]+v1[1]*v2[1])/((Math.hypot(v1[0],v1[1])*Math.hypot(v2[0],v2[1]))||1),ang=Math.acos(clamp(cos,-1,1))*180/Math.PI;
+    if(ang<55||ang>125)return false;
+  }
+  return true;
+}
+
+/* ---------- visão computacional (OpenCV.js): bordas → contornos → quadrilátero ---------- */
+function detectDoc(cvs){
+  const w=cvs.width,h=cvs.height,M=[],T=m=>{M.push(m);return m};
   try{
-    const img=T(cv.imread(t)),g=T(new cv.Mat()),b=T(new cv.Mat());
-    cv.cvtColor(img,g,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(g,b,new cv.Size(5,5),0);
-    let best=null,ba=0;
+    const src=T(cv.imread(cvs)),g=T(new cv.Mat()),b=T(new cv.Mat());
+    cv.cvtColor(src,g,cv.COLOR_RGBA2GRAY);                                  /* escala de cinza */
+    const mean=cv.mean(g)[0],lap=T(new cv.Mat()),mu=T(new cv.Mat()),sd=T(new cv.Mat());
+    cv.Laplacian(g,lap,cv.CV_64F);cv.meanStdDev(lap,mu,sd);                 /* nitidez = variância do Laplaciano */
+    const sharp=sd.data64F[0]*sd.data64F[0];
+    cv.GaussianBlur(g,b,new cv.Size(5,5),0);                                /* redução de ruído */
+    const K=T(cv.Mat.ones(3,3,cv.CV_8U));let best=null;
     for(const mode of [0,1]){
       const e=T(new cv.Mat());
-      if(mode===0){cv.Canny(b,e,60,180);cv.dilate(e,e,T(cv.Mat.ones(3,3,cv.CV_8U)))}
-      else cv.threshold(b,e,0,255,cv.THRESH_BINARY+cv.THRESH_OTSU);
+      if(mode===0){cv.Canny(b,e,40,120);cv.dilate(e,e,K)}else cv.threshold(b,e,0,255,cv.THRESH_BINARY+cv.THRESH_OTSU);
       const cs=T(new cv.MatVector()),hi=T(new cv.Mat());
       cv.findContours(e,cs,hi,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
       for(let i=0;i<cs.size();i++){
         const c=cs.get(i),a=cv.contourArea(c);
-        if(a>ba&&a>w*h*.2&&a<w*h*.98){
+        if(a>w*h*.15&&a<w*h*.98&&(!best||a>best.a)){
           const ap=new cv.Mat();cv.approxPolyDP(c,ap,.02*cv.arcLength(c,true),true);
-          if(ap.rows===4&&cv.isContourConvex(ap)){best=Array.from(ap.data32S);ba=a}
+          if(ap.rows===4&&cv.isContourConvex(ap)){
+            const d=ap.data32S,p=orderPts([[d[0],d[1]],[d[2],d[3]],[d[4],d[5]],[d[6],d[7]]]);
+            if(angOK(p)&&quadOK(p,w,h)){const hull=new cv.Mat();cv.convexHull(c,hull);const ha=cv.contourArea(hull);hull.delete();best={a,p,sol:ha?a/ha:0}}
+          }
           ap.delete();
         }
         c.delete();
       }
       if(best)break;
     }
-    if(!best)return null;
-    const pts=[[best[0],best[1]],[best[2],best[3]],[best[4],best[5]],[best[6],best[7]]];
-    const sm=pts.map(p=>p[0]+p[1]),df=pts.map(p=>p[0]-p[1]);
-    const o=[pts[sm.indexOf(Math.min(...sm))],pts[df.indexOf(Math.max(...df))],pts[sm.indexOf(Math.max(...sm))],pts[df.indexOf(Math.min(...df))]];
-    if(new Set(o.map(String)).size<4||!convexOk(o))return null;
-    const L=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);
-    if([L(o[0],o[1]),L(o[1],o[2]),L(o[2],o[3]),L(o[3],o[0])].some(x=>x<Math.min(w,h)*.15))return null;
-    return o.map(p=>[p[0]/k,p[1]/k]);
+    return {pts:best?best.p:null,area:best?best.a/(w*h):0,mean,sharp,sol:best?best.sol:0};
   }finally{M.forEach(m=>{try{m.delete()}catch(e){}})}
 }
-function convexOk(p){
-  let pos=0,neg=0;
-  for(let i=0;i<4;i++){const a=p[i],b=p[(i+1)%4],c=p[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(z>0)pos++;else if(z<0)neg++}
-  return pos===4||neg===4;
+/* detecção em uma foto já capturada (resolução reduzida) */
+function detectStill(full){
+  const k=Math.min(1,640/Math.max(full.width,full.height)),c=document.createElement('canvas');
+  c.width=Math.round(full.width*k);c.height=Math.round(full.height*k);c.getContext('2d').drawImage(full,0,0,c.width,c.height);
+  const r=detectDoc(c);c.width=c.height=0;
+  return r.pts?r.pts.map(q=>[q[0]/k,q[1]/k]):null;
 }
-function warp(o,p){
-  const L=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);
-  let W=Math.max(L(p[0],p[1]),L(p[3],p[2])),H=Math.max(L(p[0],p[3]),L(p[1],p[2]));
-  const k=Math.min(1,2400/Math.max(W,H));W=Math.max(2,Math.round(W*k));H=Math.max(2,Math.round(H*k));
+
+/* ---------- correção de perspectiva ---------- */
+function outSize(p,cap){
+  let W=Math.max(dist(p[0],p[1]),dist(p[3],p[2])),H=Math.max(dist(p[0],p[3]),dist(p[1],p[2]));
+  const k=Math.min(1,cap/Math.max(W,H));return [Math.max(2,Math.round(W*k)),Math.max(2,Math.round(H*k))];
+}
+function warpCV(src,p,W,H){
   const M=[],T=m=>{M.push(m);return m};
   try{
-    const sr=T(cv.imread(o)),d=T(new cv.Mat());
-    const a=T(cv.matFromArray(4,1,cv.CV_32FC2,p.flat())),b=T(cv.matFromArray(4,1,cv.CV_32FC2,[0,0,W,0,W,H,0,H]));
+    const sr=T(cv.imread(src)),d=T(new cv.Mat()),a=T(cv.matFromArray(4,1,cv.CV_32FC2,p.flat())),b=T(cv.matFromArray(4,1,cv.CV_32FC2,[0,0,W,0,W,H,0,H]));
     const m=T(cv.getPerspectiveTransform(a,b));
-    cv.warpPerspective(sr,d,m,new cv.Size(W,H),cv.INTER_LINEAR,cv.BORDER_REPLICATE);
+    cv.warpPerspective(sr,d,m,new cv.Size(W,H),cv.INTER_CUBIC,cv.BORDER_REPLICATE);
     const c=document.createElement('canvas');c.width=W;c.height=H;cv.imshow(c,d);return c;
   }finally{M.forEach(m=>{try{m.delete()}catch(e){}})}
 }
-/* editor dos 4 cantos (pontos arrastáveis, mouse ou toque) */
-let Q=null;
-function qdraw(){
-  const c=$('qc'),sv=$('qs'),r=Math.max(14,c.width*.035);
-  sv.setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);
-  sv.innerHTML=`<polygon id="qp" fill="rgba(99,102,241,.18)" stroke="#ffd966" stroke-width="${r/4}"/>`+Q.p.map((_,i)=>`<circle data-q="${i}" r="${r}" fill="#f1c232" stroke="#fff" stroke-width="${r/4}" style="cursor:grab;touch-action:none"/>`).join('');
-  qupd();
+/* alternativa em JavaScript puro (homografia + interpolação bilinear), usada se o OpenCV.js não estiver disponível */
+async function warpJS(src,p,W,H){
+  const A=[],B=[],dst=[[0,0],[W,0],[W,H],[0,H]];
+  for(let i=0;i<4;i++){const [u,v]=dst[i],[x,y]=p[i];A.push([u,v,1,0,0,0,-u*x,-v*x]);B.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);B.push(y)}
+  for(let i=0;i<8;i++){ /* eliminação de Gauss com pivô */
+    let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;
+    [A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];
+    for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}
+  }
+  const h=B.map((v,i)=>v/A[i][i]),sw=src.width,sh=src.height,sd=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
+  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),im=ox.createImageData(W,H),o=im.data;
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const dd=h[6]*x+h[7]*y+1;let sx=(h[0]*x+h[1]*y+h[2])/dd,sy=(h[3]*x+h[4]*y+h[5])/dd;
+      sx=sx<0?0:sx>sw-1.001?sw-1.001:sx;sy=sy<0?0:sy>sh-1.001?sh-1.001:sy;
+      const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i0=(y0*sw+x0)*4,i1=i0+4,i2=i0+sw*4,i3=i2+4,oi=(y*W+x)*4;
+      for(let c=0;c<4;c++)o[oi+c]=(sd[i0+c]*(1-fx)+sd[i1+c]*fx)*(1-fy)+(sd[i2+c]*(1-fx)+sd[i3+c]*fx)*fy;
+    }
+    if(y%120===119){prog('Corrigindo a perspectiva…',(y+1)/H);await tick()}
+  }
+  ox.putImageData(im,0,0);return out;
 }
-function qupd(){
-  const pts=Q.p.map(a=>[a[0]*Q.k,a[1]*Q.k]);
-  $('qp').setAttribute('points',pts.map(a=>a.join(',')).join(' '));
-  $('qs').querySelectorAll('circle').forEach((c,i)=>{c.setAttribute('cx',pts[i][0]);c.setAttribute('cy',pts[i][1])});
+async function warpAuto(src,p){
+  if(window.cv&&window.cv.Mat){try{const [W,H]=outSize(p,3000);return warpCV(src,p,W,H)}catch(e){console.warn('warp OpenCV falhou; usando JS',e)}}
+  const [W,H]=outSize(p,2200);return warpJS(src,p,W,H);
 }
-$('qs').addEventListener('pointerdown',e=>{const i=e.target.dataset&&e.target.dataset.q;if(i===undefined||!Q)return;Q.d=+i;$('qs').setPointerCapture(e.pointerId);e.preventDefault()});
-$('qs').addEventListener('pointermove',e=>{
-  if(!Q||Q.d==null)return;
-  const r=$('qs').getBoundingClientRect(),o=Q.it.orig;
-  Q.p[Q.d]=[clamp((e.clientX-r.left)/r.width*o.width,0,o.width),clamp((e.clientY-r.top)/r.height*o.height,0,o.height)];qupd();
-});
-['pointerup','pointercancel'].forEach(ev=>$('qs').addEventListener(ev,()=>{if(Q)Q.d=null}));
-function quadOpen(it,pts,msg){
-  return new Promise(res=>{
-    const o=it.orig,k=Math.min(1,900/Math.max(o.width,o.height)),c=$('qc'),m=.06;
-    c.width=Math.round(o.width*k);c.height=Math.round(o.height*k);c.getContext('2d').drawImage(o,0,0,c.width,c.height);
-    Q={it,k,d:null,res,p:pts||[[o.width*m,o.height*m],[o.width*(1-m),o.height*m],[o.width*(1-m),o.height*(1-m)],[o.width*m,o.height*(1-m)]]};
-    $('qdMsg').textContent=msg||'Arraste os 4 pontos até os cantos da folha (superior esquerdo, superior direito, inferior direito, inferior esquerdo) e confirme. A foto original é sempre mantida.';
-    $('qd').classList.remove('hidden');qdraw();
-  });
-}
-async function quadEnd(ok){
-  const q=Q;if(!q)return;
-  if(!ok){Q=null;$('qd').classList.add('hidden');q.res(false);return}
-  if(!convexOk(q.p)){$('qdMsg').textContent='Os pontos formam uma figura inválida. Posicione-os nos 4 cantos da folha, em ordem, e tente de novo.';return}
-  $('qd').classList.add('hidden');prog('Corrigindo perspectiva…',0);$('ld').classList.remove('hidden');
-  let done=false;
-  try{
-    await loadCV();
-    const it=q.it;it.src=warp(it.orig,q.p);it.cr={x:0,y:0,w:1,h:1};thumb(it);done=true;
-  }catch(e){console.warn(e);toast('Não foi possível corrigir a perspectiva. A foto original foi mantida; use o enquadramento manual.',1)}
-  $('ld').classList.add('hidden');Q=null;q.res(done);
-}
-/* ================= SCANNER: fluxo contínuo (câmera → edição imediata → câmera) ================= */
-const FULL={x:0,y:0,w:1,h:1},STEPS=[['Capturar >',1],['Páginas >',3],['Exportar',4]];
-const FILT=[['orig','image','Original'],['magic','wand-magic-sparkles','Magic Color'],['bw','file-lines','Documento P&B'],['gray','sun','Escala de cinza']];
-const E={it:null,real:null,mode:'new',src:'vf',cp:null,last:{f:'orig',b:0,c:1},t:0};
-let GQ=[],nameDirty=false;
-var scSaved=false;
-var X=null; /* PDF em cache (invalidado quando as páginas ou as opções mudam) */
-const tick=()=>new Promise(r=>setTimeout(r));
-const stepCls=(on,done)=>'rounded-xl py-2 px-1 '+(on?'border-2 border-dashed border-slate-500 text-slate-200 font-semibold shadow-sm':done?'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200':'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400');
-$('scSteps').innerHTML=STEPS.map((t,i)=>`<li data-s="${t[1]}" class="${stepCls(i===0,false)}"><span class="block text-base">${i+1}</span>${t[0]}</li>`).join('');
-$('edF').innerHTML=FILT.map(f=>`<button class="sb" data-f="${f[0]}" onclick="edFilt('${f[0]}')"><i class="fa-solid fa-${f[1]}"></i><span>${f[2]}</span></button>`).join('');
-$('scAF').innerHTML=FILT.map(f=>`<button class="btn2 !min-h-[44px] !px-3 text-sm" onclick="scAll('${f[0]}')"><i class="fa-solid fa-${f[1]}"></i> ${f[2]}</button>`).join('');
-const dtName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `Documento_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`};
-function rotC(c){const r=document.createElement('canvas');r.width=c.height;r.height=c.width;const x=r.getContext('2d');x.translate(r.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return r}
-const newDraft=c=>({src:c,orig:c,cr:{...FULL},f:E.last.f,b:E.last.b,c:E.last.c});
-function canShareFiles(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'])],'a.pdf',{type:'application/pdf'})]}))}catch(e){return false}}
 
+/* ---------- filtros e ajustes (não destrutivos: sempre partem da imagem retificada) ---------- */
+function sharpen(d,w,h,amt){
+  const o=new Uint8ClampedArray(d),w4=w*4;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=(y*w+x)*4;
+    for(let c=0;c<3;c++){
+      const j=i+c,bl=(o[j-4]+o[j+4]+o[j-w4]+o[j+w4]+o[j-w4-4]+o[j-w4+4]+o[j+w4-4]+o[j+w4+4]+o[j])/9;
+      d[j]=o[j]+(o[j]-bl)*amt;
+    }
+  }
+}
+function pageRender(it,max){
+  const src=it.base||it.full,k=Math.min(1,max/Math.max(src.width,src.height)),w=Math.max(1,Math.round(src.width*k)),h=Math.max(1,Math.round(src.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(src,0,0,w,h);
+  const f=it.f,a=it.adj||ADJ0();
+  if(f==='orig'&&!a.b&&!a.c&&!a.s&&!a.e)return c;
+  const im=x.getImageData(0,0,w,h),d=im.data,norm=f==='bw'||f==='contrast'||f==='color';
+  let bg=null;
+  if(norm){ /* estima a iluminação do fundo para remover sombras */
+    const s=document.createElement('canvas');s.width=Math.max(1,w>>4);s.height=Math.max(1,h>>4);s.getContext('2d').drawImage(c,0,0,s.width,s.height);
+    const u=document.createElement('canvas');u.width=w;u.height=h;const ux=u.getContext('2d',{willReadFrequently:true});
+    ux.imageSmoothingQuality='high';ux.drawImage(s,0,0,w,h);bg=ux.getImageData(0,0,w,h).data;
+  }
+  const ef=Math.pow(2,a.e/60),cf=(259*(a.c+255))/(255*(259-a.c)),thr=255*(.35+.5*a.t/100),adj=v=>(v*ef+a.b-128)*cf+128;
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i],g=d[i+1],b=d[i+2];
+    if(norm){r=Math.min(255,r/Math.max(bg[i],1)*255);g=Math.min(255,g/Math.max(bg[i+1],1)*255);b=Math.min(255,b/Math.max(bg[i+2],1)*255)}
+    if(f==='gray'||f==='bw'||f==='contrast'){
+      let v=.299*r+.587*g+.114*b;
+      if(f==='contrast')v=clamp((v-90)*255/110,0,255);
+      v=adj(v);if(f==='bw')v=v<thr?0:255;
+      v=clamp(v,0,255);r=g=b=v;
+    }else{
+      if(f==='color'){
+        r=clamp((r-40)*255/195,0,255);g=clamp((g-40)*255/195,0,255);b=clamp((b-40)*255/195,0,255);
+        const y=.299*r+.587*g+.114*b;r=y+(r-y)*1.25;g=y+(g-y)*1.25;b=y+(b-y)*1.25;
+      }
+      r=clamp(adj(r),0,255);g=clamp(adj(g),0,255);b=clamp(adj(b),0,255);
+    }
+    d[i]=r;d[i+1]=g;d[i+2]=b;
+  }
+  if(a.s>0)sharpen(d,w,h,a.s/100*2);
+  x.putImageData(im,0,0);return c;
+}
+function thumb(it){it.url=pageRender(it,320).toDataURL('image/jpeg',.7)}
+
+/* ---------- lista de páginas ---------- */
 function scCount(){
   X=null;scSaved=false;
   const n=S.sc.length,t=`📸 ${n} ${n===1?'Página Digitalizada':'Páginas Digitalizadas'}`;
@@ -843,129 +897,305 @@ function scStep(n){
   window.scrollTo(0,0);
 }
 function scDone(){if(!S.sc.length)return;vfClose();scStep(3)}
-function scAddMore(){scStep(1)}
-function scEdit(i){edOpen(S.sc[i],'edit','gal')}
-function scAll(f){S.sc.forEach(p=>p.f=f);E.last.f=f;S.sc.forEach(thumb);R.sc();toast('Filtro aplicado a todas as páginas.')}
+function scAll(f){S.sc.forEach(p=>p.f=f);SC.last.f=f;S.sc.forEach(thumb);R.sc();toast('Filtro aplicado a todas as páginas.')}
+function scDup(i){
+  const o=S.sc[i];if(!o)return;
+  S.sc.splice(i+1,0,{...o,id:++uid,pts:clonePts(o.pts),det:clonePts(o.det),adj:{...o.adj}}); /* as imagens (canvas) são compartilhadas: nunca são alteradas no lugar */
+  R.sc();toast('Página duplicada.');
+}
+const newItem=(full,pts)=>({id:++uid,full,pts:pts||null,det:clonePts(pts),base:null,f:SC.last.f,adj:{...SC.last.adj},url:''});
 
-/* --- captura: visor ao vivo, câmera nativa e galeria --- */
-let VS=null;
-async function vfOpen(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Câmera ao vivo indisponível aqui. Abrindo a câmera nativa…',1);$('scCam').click();return}
+/* ---------- TELA 1: câmera ao vivo ---------- */
+function camSt(t){if(CAM.txt!==t){CAM.txt=t;$('vfSt').textContent=t}}
+function camErr(e){
+  const n=e&&e.name,m=n==='NotAllowedError'||n==='PermissionDeniedError'?'Permissão da câmera negada. Libere o acesso nas configurações do navegador ou use “Câmera nativa” / “Da galeria”.'
+    :n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError'?'Nenhuma câmera compatível foi encontrada. Use “Câmera nativa” ou “Da galeria”.'
+    :n==='NotReadableError'||n==='TrackStartError'?'A câmera está sendo usada por outro aplicativo. Feche-o e tente de novo.'
+    :n==='SecurityError'||!window.isSecureContext?'A câmera ao vivo exige HTTPS ou localhost. Use “Câmera nativa” ou “Da galeria”.'
+    :'Não foi possível iniciar a câmera. Use “Câmera nativa” ou “Da galeria”.';
+  toast(m,1);
+}
+async function camStart(){
+  camStop(true);
+  const v=$('vfV');
   try{
-    VS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    VS.getTracks().forEach(t=>t.onended=()=>{vfClose();toast('A câmera foi interrompida. Abra-a novamente.',1)});vfReset();$('vf').classList.remove('hidden');document.body.style.overflow='hidden';
-    const v=$('vfV');v.srcObject=VS;void v.offsetWidth;await v.play().catch(()=>{});
-  }catch(e){toast('Não foi possível usar a câmera ao vivo (permissão negada ou indisponível). Use “Câmera nativa” ou “Da galeria”.',1)}
+    CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:CAM.facing},width:{ideal:2560},height:{ideal:1440}},audio:false});
+  }catch(e){camErr(e);return false}
+  CAM.track=CAM.stream.getVideoTracks()[0];
+  CAM.track.onended=()=>{if(CAM.run){vfClose();toast('A câmera foi interrompida. Abra-a novamente.',1)}};
+  v.srcObject=CAM.stream;void v.offsetWidth;await v.play().catch(()=>{});
+  const st=CAM.track.getSettings?CAM.track.getSettings():{},caps=CAM.track.getCapabilities?CAM.track.getCapabilities():{};
+  CAM.mirror=st.facingMode?st.facingMode==='user':CAM.facing==='user';        /* só a pré-visualização da câmera frontal é espelhada */
+  v.style.transform=CAM.mirror?'scaleX(-1)':'';
+  CAM.canTorch=!!caps.torch;CAM.torch=false;$('vfTo').classList.toggle('hidden',!CAM.canTorch);$('vfTo').setAttribute('aria-pressed','false');$('vfTo').classList.remove('!bg-yellow-400','!text-black');
+  if(navigator.mediaDevices.enumerateDevices)navigator.mediaDevices.enumerateDevices().then(ds=>$('vfSw').classList.toggle('hidden',ds.filter(d=>d.kind==='videoinput').length<2)).catch(()=>{});
+  Object.assign(CAM,{run:true,paused:false,tgt:null,disp:null,prev:null,miss:0,stableT:0,ok:false,last:0,txt:''});
+  $('vfPa').innerHTML='<i class="fa-solid fa-pause"></i>';$('vfPa').setAttribute('aria-label','Pausar visualização');
+  cancelAnimationFrame(CAM.raf);CAM.raf=requestAnimationFrame(camLoop);
+  return true;
+}
+function camStop(keepUI){
+  CAM.run=false;cancelAnimationFrame(CAM.raf);
+  if(CAM.stream){CAM.stream.getTracks().forEach(t=>{t.onended=null;t.stop()});CAM.stream=null} /* libera a câmera */
+  CAM.track=null;CAM.torch=false;
+  const v=$('vfV');try{v.pause()}catch(e){}v.srcObject=null;
+  if(!keepUI){CAM.tgt=CAM.disp=CAM.prev=null}
+}
+async function vfOpen(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast(window.isSecureContext?'Câmera ao vivo indisponível neste navegador. Abrindo a câmera nativa…':'A câmera ao vivo exige HTTPS ou localhost. Abrindo a câmera nativa…',1);$('scCam').click();return;
+  }
+  $('vf').classList.remove('hidden');document.body.style.overflow='hidden';camSt('Iniciando a câmera…');$('vfPr').style.width='0%';
+  if(!await camStart()){vfClose();return}
+  loadCV().then(()=>{CAM.txt=''}).catch(()=>{}); /* a detecção carrega em segundo plano; a captura manual funciona mesmo sem ela */
 }
 function vfClose(){
-  if(VS){VS.getTracks().forEach(t=>t.stop());VS=null}
-  vfReset();$('vf').classList.add('hidden');document.body.style.overflow='';
+  camStop();CAM.hold=false;
+  const v=$('vfV');v.removeAttribute('src');v.removeAttribute('style');v.load();$('vf').removeAttribute('style');$('vfF').removeAttribute('style');
+  const o=$('vfO');o.getContext('2d').clearRect(0,0,o.width,o.height);
+  $('vf').classList.add('hidden');if($('adj').classList.contains('hidden')&&$('enh').classList.contains('hidden'))document.body.style.overflow='';
 }
-/* limpa o elemento de vídeo e estilos inline, para o visor recalcular o tamanho em cada abertura */
-function vfReset(){
-  const v=$('vfV');try{v.pause()}catch(e){}
-  v.srcObject=null;v.removeAttribute('src');v.removeAttribute('style');v.load();
-  $('vf').removeAttribute('style');$('vfF').removeAttribute('style');
+async function camSwitch(){
+  const prev=CAM.facing;CAM.facing=prev==='user'?'environment':'user';
+  if(!await camStart()){CAM.facing=prev;await camStart()}
 }
-$('vfS').onclick=()=>{
-  const v=$('vfV');if(!v.videoWidth)return;
-  const k=Math.min(1,2400/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
-  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  const f=$('vfF');f.style.opacity='.8';setTimeout(()=>f.style.opacity='0',120);
-  edOpen(newDraft(c),'new','vf');
-};
+async function camTorch(){
+  if(!CAM.track)return;
+  try{
+    await CAM.track.applyConstraints({advanced:[{torch:!CAM.torch}]});CAM.torch=!CAM.torch;
+    const b=$('vfTo');b.setAttribute('aria-pressed',CAM.torch);b.classList.toggle('!bg-yellow-400',CAM.torch);b.classList.toggle('!text-black',CAM.torch);
+  }catch(e){toast('Este aparelho não permitiu acionar a lanterna.',1)}
+}
+function camPause(){
+  const v=$('vfV');if(!CAM.run)return;
+  CAM.paused=!CAM.paused;CAM.stableT=0;$('vfPr').style.width='0%';
+  if(CAM.paused){v.pause();camSt('Visualização pausada');$('vfPa').innerHTML='<i class="fa-solid fa-play"></i>';$('vfPa').setAttribute('aria-label','Retomar visualização')}
+  else{v.play().catch(()=>{});$('vfPa').innerHTML='<i class="fa-solid fa-pause"></i>';$('vfPa').setAttribute('aria-label','Pausar visualização')}
+}
+function camMode(){
+  CAM.mode=CAM.mode==='auto'?'manual':'auto';CAM.stableT=0;$('vfPr').style.width='0%';
+  $('vfMd').innerHTML=CAM.mode==='auto'?'<i class="fa-solid fa-wand-magic-sparkles"></i> Automático':'<i class="fa-solid fa-hand"></i> Manual';
+  toast(CAM.mode==='auto'?'Captura automática: o app tira a foto quando o documento estiver bem enquadrado, nítido e parado.':'Captura manual: toque no botão para fotografar.');
+}
+/* converte coordenadas do vídeo para a tela (object-contain + espelhamento da câmera frontal) */
+function v2d(p){
+  const v=$('vfV'),W=$('vfO').clientWidth,H=$('vfO').clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.min(W/vw,H/vh);
+  let x=p[0];if(CAM.mirror)x=vw-x;
+  return [(W-vw*s)/2+x*s,(H-vh*s)/2+p[1]*s];
+}
+function camDraw(){
+  const o=$('vfO'),W=o.clientWidth,H=o.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+  if(o.width!==Math.round(W*dpr)||o.height!==Math.round(H*dpr)){o.width=Math.round(W*dpr);o.height=Math.round(H*dpr)}
+  const x=o.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  if(!CAM.tgt){CAM.disp=null;return}
+  CAM.disp=CAM.disp?CAM.disp.map((q,i)=>[q[0]+(CAM.tgt[i][0]-q[0])*.35,q[1]+(CAM.tgt[i][1]-q[1])*.35]):clonePts(CAM.tgt); /* interpolação entre quadros: sem saltos */
+  const P=CAM.disp.map(v2d),col=CAM.ok?'#22c55e':'#fdda02';
+  x.lineWidth=3;x.strokeStyle=col;x.fillStyle=CAM.ok?'rgba(34,197,94,.18)':'rgba(253,218,2,.14)';x.lineJoin='round';
+  x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();x.stroke();
+  P.forEach(q=>{x.beginPath();x.arc(q[0],q[1],9,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.lineWidth=3;x.strokeStyle=col;x.stroke()});
+}
+/* laço principal: desenha a cada quadro e analisa ~6x por segundo, descartando quadros intermediários ou atrasados */
+function camLoop(ts){
+  if(!CAM.run)return;
+  CAM.raf=requestAnimationFrame(camLoop);
+  const v=$('vfV');
+  if(!v.videoWidth||CAM.paused||CAM.hold||document.hidden)return;
+  camDraw();
+  if(ts-CAM.last<150)return;
+  if(ts-CAM.last>1000)CAM.stableT=0; /* atraso grande: recomeça a contagem de estabilidade */
+  CAM.last=ts;camAnalyze(ts);
+}
+function camAnalyze(ts){
+  const v=$('vfV'),vw=v.videoWidth,vh=v.videoHeight;
+  if(!window.cv||!window.cv.Mat){camSt(CV.s==='fail'||CV.s==='off'?'Detecção indisponível: use a captura manual e ajuste os cantos.':'Preparando a detecção de bordas…');return}
+  const k=Math.min(1,320/Math.max(vw,vh)),ww=Math.round(vw*k),wh=Math.round(vh*k),wk=CAM.wk||(CAM.wk=document.createElement('canvas'));
+  if(wk.width!==ww||wk.height!==wh){wk.width=ww;wk.height=wh}
+  wk.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,ww,wh);     /* resolução reduzida só para a análise */
+  let r;try{r=detectDoc(wk)}catch(e){console.warn(e);camSt('Erro na detecção: use a captura manual.');return}
+  const diag=Math.hypot(vw,vh);let mv=1;
+  CAM.info={mean:r.mean,sharp:r.sharp};
+  if(r.pts){
+    const p=r.pts.map(q=>[q[0]/k,q[1]/k]);
+    if(!CAM.tgt||maxD(p,CAM.tgt)>.15*diag)CAM.tgt=p;                         /* outro documento: reinicia */
+    else CAM.tgt=CAM.tgt.map((q,i)=>[q[0]+(p[i][0]-q[0])*.45,q[1]+(p[i][1]-q[1])*.45]); /* suavização exponencial */
+    CAM.miss=0;CAM.area=r.area;CAM.sol=r.sol;
+    mv=CAM.prev?maxD(CAM.tgt,CAM.prev)/diag:1;CAM.prev=clonePts(CAM.tgt);
+  }else{CAM.miss++;if(CAM.miss>5){CAM.tgt=null;CAM.prev=null}}
+  let ok=false,st;
+  if(r.mean<45)st='Pouca luz: aproxime de uma luz'+(CAM.canTorch?' ou ligue a lanterna':'');
+  else if(!CAM.tgt)st=CAM.miss>12?'Não encontrei as bordas. Use a captura manual e ajuste os cantos depois.':'Procurando o documento…';
+  else if(CAM.area<MIN_AREA)st='Aproxime-se do documento';
+  else if(r.mean>245)st='Muita luz ou reflexo: mude o ângulo';
+  else if(r.sharp<SHARP_MIN)st='Imagem desfocada: segure firme';
+  else if(mv>.012)st='Mantenha o aparelho parado';
+  else if(CAM.sol<.85)st='Ajuste o enquadramento';
+  else ok=true;
+  CAM.ok=ok;
+  if(ok){
+    if(!CAM.stableT)CAM.stableT=ts;
+    const pr=Math.min(1,(ts-CAM.stableT)/STABLE_MS);
+    if(CAM.mode==='auto'){
+      $('vfPr').style.width=(pr*100)+'%';camSt('Documento enquadrado: segure parado…');
+      if(pr>=1&&ts>CAM.lock)camCapture();
+    }else{$('vfPr').style.width='0%';camSt('Documento enquadrado: toque para capturar')}
+  }else{CAM.stableT=0;$('vfPr').style.width='0%';camSt(st)}
+}
+async function camCapture(){
+  const v=$('vfV');if(!CAM.run||!v.videoWidth||CAM.hold)return;
+  CAM.lock=performance.now()+2000;CAM.stableT=0;$('vfPr').style.width='0%'; /* bloqueio: evita disparos seguidos */
+  const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,4096/Math.max(vw,vh)),c=document.createElement('canvas');
+  c.width=Math.round(vw*k);c.height=Math.round(vh*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height); /* frame bruto (não espelhado) na maior resolução do stream */
+  const f=$('vfF');f.style.opacity='.8';setTimeout(()=>f.style.opacity='0',120);if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+  const pts=CAM.tgt&&CAM.miss<3?CAM.tgt.map(q=>[q[0]*k,q[1]*k]):null;      /* coordenadas do vídeo → imagem capturada */
+  openAdjust(newItem(c,pts),'new','cam',null);
+}
+$('vfS').onclick=camCapture;
 $('scCam').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{edOpen(newDraft(await toCanvas(f)),'new','native')}catch(x){toast('Imagem não suportada: '+f.name,1)}
+  try{await openFromFile(f,'native')}catch(x){toast('Imagem não suportada: '+f.name,1)}
 };
 $('scGal').onchange=async e=>{GQ=[...e.target.files];e.target.value='';await scNext()};
-/* depois de confirmar/refazer: volta à câmera (ou segue a fila da galeria) */
+async function openFromFile(f,from){const c=await toCanvas(f,4096);await openAdjust(newItem(c,null),'new',from,null)}
+/* depois de adicionar/descartar uma página: volta à câmera ou segue a fila da galeria */
 async function scNext(redo){
-  if(GQ.length){const f=GQ.shift();try{edOpen(newDraft(await toCanvas(f)),'new','gal')}catch(e){toast('Imagem não suportada: '+f.name,1);await scNext()}return}
-  if(E.src==='vf')return;
+  CAM.hold=false;
+  if(GQ.length){const f=GQ.shift();try{await openFromFile(f,'gal')}catch(e){toast('Imagem não suportada: '+f.name,1);await scNext()}return}
+  if(SC.from==='cam'&&CAM.run)return;
   scStep(1);
-  if(E.src==='native')$('scCam').click();
-  else if(E.src==='gal'&&redo)$('scGal').click();
+  if(SC.from==='native')$('scCam').click();else if(SC.from==='gal'&&redo)$('scGal').click();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(CAM.run&&!$('vf').classList.contains('hidden')){CAM.resume=true;camStop(true)}}
+  else if(CAM.resume){CAM.resume=false;camStart().then(ok=>{if(!ok)vfClose()})}
+});
+window.addEventListener('pagehide',()=>{if(CAM.run)camStop()});
+
+/* ---------- TELA 2: ajuste dos 4 cantos (lupa + validações) ---------- */
+async function openAdjust(it,mode,from,real){
+  SC.it=it;SC.mode=mode;SC.from=from;SC.real=real||null;CAM.hold=true;
+  $('enh').classList.add('hidden');$('adj').classList.remove('hidden');document.body.style.overflow='hidden';
+  $('adT').textContent=mode==='new'?`Ajuste os cantos · página ${S.sc.length+1}`:`Cantos da página ${S.sc.indexOf(real)+1}`;
+  $('adBk').innerHTML=SC.reEnh?'← Filtros':mode==='new'?(from==='cam'?'<i class="fa-solid fa-camera"></i> Voltar à câmera':'Descartar'):'Cancelar';
+  const fresh=!it.pts;
+  if(fresh)it.pts=defQuad(it.full.width,it.full.height);                      /* moldura manual ajustável como alternativa */
+  adLayout();adBuild();
+  if(fresh){
+    $('scSt').textContent='Analisando documento…';
+    let p=null;try{await loadCV();await tick();p=detectStill(it.full)}catch(e){console.warn(e)}
+    if(SC.it!==it)return;
+    $('scSt').textContent='';
+    if(p&&quadOK(p,it.full.width,it.full.height)){it.pts=p;adUpd()}
+    else toast('Não foi possível detectar as bordas automaticamente. Ajuste os 4 cantos manualmente.',1);
+    it.det=clonePts(it.pts);
+  }
+}
+function adLayout(){
+  const it=SC.it,W=$('adW'),k=Math.min((W.clientWidth-16)/it.full.width,(W.clientHeight-16)/it.full.height),c=$('adC');
+  SC.k=k;
+  const q=Math.min(1,1600/Math.max(it.full.width,it.full.height));
+  c.width=Math.round(it.full.width*q);c.height=Math.round(it.full.height*q);c.getContext('2d').drawImage(it.full,0,0,c.width,c.height);
+  c.style.width=Math.round(it.full.width*k)+'px';c.style.height=Math.round(it.full.height*k)+'px';
+}
+function adBuild(){
+  const it=SC.it,k=SC.k,r=22/k;
+  const sv=$('adS');sv.setAttribute('viewBox',`0 0 ${it.full.width} ${it.full.height}`);
+  sv.innerHTML=`<polygon id="adP" fill="rgba(253,218,2,.15)" stroke="#fdda02" stroke-width="${2.5/k}" stroke-linejoin="round"/>`
+    +it.pts.map((_,i)=>`<circle data-q="${i}" r="${r*1.6}" fill="transparent" style="touch-action:none"/><circle data-q="${i}" r="${r}" fill="#fdda02" fill-opacity=".92" stroke="#fff" stroke-width="${2/k}" style="cursor:grab;touch-action:none"/>`).join('');
+  adUpd();
+}
+function adUpd(){
+  const P=SC.it.pts;$('adP').setAttribute('points',P.map(q=>q.join(',')).join(' '));
+  $('adS').querySelectorAll('circle').forEach(c=>{const q=P[+c.dataset.q];c.setAttribute('cx',q[0]);c.setAttribute('cy',q[1])});
+}
+function adLoupe(show){
+  const L=$('adL');if(!show||SC.drag==null){L.classList.add('hidden');return}
+  const it=SC.it,p=it.pts[SC.drag],k=SC.k,sw=140/3/k,x=L.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,140,140);x.drawImage(it.full,p[0]-sw/2,p[1]-sw/2,sw,sw,0,0,140,140);
+  x.strokeStyle='#fdda02';x.lineWidth=2;x.beginPath();x.moveTo(70,52);x.lineTo(70,88);x.moveTo(52,70);x.lineTo(88,70);x.stroke();
+  const W=$('adW'),r=$('adC').getBoundingClientRect(),w=W.getBoundingClientRect(),hx=r.left-w.left+p[0]*k;
+  L.style.top='8px';L.style.left=hx>w.width/2?'8px':'auto';L.style.right=hx>w.width/2?'auto':'8px';L.classList.remove('hidden');
+}
+$('adS').addEventListener('pointerdown',e=>{
+  const q=e.target.dataset&&e.target.dataset.q;if(q===undefined||!SC.it)return;
+  SC.drag=+q;try{$('adS').setPointerCapture(e.pointerId)}catch(x){}adLoupe(true);e.preventDefault();
+});
+$('adS').addEventListener('pointermove',e=>{
+  if(SC.drag==null||!SC.it)return;
+  const it=SC.it,w=it.full.width,h=it.full.height,r=$('adS').getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width*w,0,w),y=clamp((e.clientY-r.top)/r.height*h,0,h),P=it.pts;
+  const tryP=(nx,ny)=>{const t=clonePts(P);t[SC.drag]=[nx,ny];return quadOK(t,w,h)?t:null};
+  const t=tryP(x,y)||tryP(x,P[SC.drag][1])||tryP(P[SC.drag][0],y);               /* recusa movimentos que invalidam o quadrilátero */
+  if(t){it.pts=t;adUpd()}
+  adLoupe(true);
+});
+['pointerup','pointercancel'].forEach(ev=>$('adS').addEventListener(ev,()=>{SC.drag=null;adLoupe(false)}));
+window.addEventListener('resize',()=>{if(!$('adj').classList.contains('hidden')&&SC.it){adLayout();adBuild()}});
+function adReset(){const it=SC.it;it.pts=clonePts(it.det)||defQuad(it.full.width,it.full.height);adUpd()}
+function adRot(){
+  const it=SC.it,h=it.full.height,rp=p=>p?p.map(q=>[h-q[1],q[0]]):null;           /* 90° horário: (x,y) → (altura−y, x) */
+  it.full=rotC(it.full);it.pts=rp(it.pts);it.det=rp(it.det);it.base=null;adLayout();adBuild();
+}
+function adBack(){
+  if(SC.reEnh&&SC.it){SC.reEnh=false;$('adj').classList.add('hidden');openEnhance();return}
+  const mode=SC.mode;
+  $('adj').classList.add('hidden');SC.it=null;
+  if(mode==='new'){const from=SC.from;SC.from=from;scNext(true)}else{CAM.hold=false;document.body.style.overflow='';SC.real=null}
+}
+async function adOk(){
+  const it=SC.it;if(!it)return;
+  prog('Corrigindo a perspectiva…',0);$('ld').classList.remove('hidden');
+  try{it.base=await warpAuto(it.full,it.pts)}
+  catch(e){console.warn(e);toast('Não foi possível corrigir a perspectiva. Ajuste os cantos e tente de novo.',1);$('ld').classList.add('hidden');return}
+  $('ld').classList.add('hidden');SC.reEnh=false;
+  $('adj').classList.add('hidden');openEnhance();
 }
 
-/* --- editor imediato: recorte (Cropper.js) + filtros + rotação + brilho/contraste --- */
-const edUrl=()=>proc(E.it.src,FULL,E.it,1000).toDataURL('image/jpeg',.85);
-function edChips(){
-  document.querySelectorAll('#edF .sb').forEach(b=>{const on=b.dataset.f===E.it.f;b.classList.toggle('ring-2',on);b.classList.toggle('ring-amber-400',on);b.classList.toggle('!bg-yellow-600',on)});
-  $('edB').value=E.it.b;$('edK').value=E.it.c;
+/* ---------- TELA 3: aprimoramento ---------- */
+function openEnhance(){
+  const it=SC.it;$('enh').classList.remove('hidden');document.body.style.overflow='hidden';
+  $('enT').textContent=SC.mode==='new'?`Página ${S.sc.length+1}`:`Editar página ${S.sc.indexOf(SC.real)+1}`;
+  const isNew=SC.mode==='new';
+  $('enAdd').innerHTML=isNew?'<i class="fa-solid fa-plus"></i> Adicionar página':'<i class="fa-solid fa-check"></i> Salvar página';
+  $('enDone').textContent=isNew?'Concluir':'Cancelar';
+  enSync();enDraw();
 }
-function edOpen(it,mode,src){
-  E.mode=mode;E.src=src;E.real=mode==='edit'?it:null;E.it=mode==='edit'?{...it}:it;
-  $('ed').classList.remove('hidden');document.body.style.overflow='hidden';edLoad();
+function enSync(){
+  const it=SC.it,a=it.adj;
+  document.querySelectorAll('#enF .sb').forEach(b=>{const on=b.dataset.f===it.f;b.classList.toggle('ring-2',on);b.classList.toggle('ring-yellow-400',on);b.classList.toggle('!bg-slate-600',on)});
+  [['enSb','b'],['enSc','c'],['enSs','s'],['enSe','e'],['enSt','t']].forEach(([id,k])=>$(id).value=a[k]);
+  $('enLt').classList.toggle('hidden',it.f!=='bw');
 }
-function edLoad(){
-  const it=E.it;
-  $('edT').textContent=E.mode==='new'?`Página ${S.sc.length+1}`:`Editar página ${S.sc.indexOf(E.real)+1}`;
-  $('edNo').innerHTML=E.mode==='new'?'<i class="fa-solid fa-rotate-left"></i> Refazer Foto':'Cancelar';
-  $('edOk').textContent=E.mode==='new'?'Confirmar Página ➔':'Salvar página';
-  edChips();
-  if(E.cp){E.cp.destroy();E.cp=null}
-  const img=$('edI');
-  img.onload=()=>{
-    img.onload=null;
-    E.cp=new Cropper(img,{viewMode:1,dragMode:'none',autoCropArea:1,movable:false,zoomable:false,rotatable:false,scalable:false,background:false,cropend:edSnap,
-      ready(){const cp=img.cropper,n=cp.getImageData(),c=it.cr;cp.setData({x:c.x*n.naturalWidth,y:c.y*n.naturalHeight,width:c.w*n.naturalWidth,height:c.h*n.naturalHeight})}});
-  };
-  img.src=edUrl();
+function enDraw(){
+  if(!SC.it)return;
+  const c=pageRender(SC.it,1100),t=$('enV');t.width=c.width;t.height=c.height;t.getContext('2d').drawImage(c,0,0);c.width=c.height=0;
 }
-/* âncoras magnéticas: a moldura "gruda" nas bordas da foto quando chega perto */
-function edSnap(){
-  const cp=E.cp;if(!cp)return;
-  const n=cp.getImageData(),d=cp.getData(),t=Math.max(n.naturalWidth,n.naturalHeight)*.025;
-  let {x,y,width:w,height:h}=d;
-  if(x<t){w+=x;x=0}if(y<t){h+=y;y=0}
-  if(x+w>n.naturalWidth-t)w=n.naturalWidth-x;if(y+h>n.naturalHeight-t)h=n.naturalHeight-y;
-  cp.setData({x,y,width:w,height:h});
+function enReq(){if(enRaf)return;enRaf=requestAnimationFrame(()=>{enRaf=0;enDraw()})}  /* pré-visualização em tempo real, no máximo uma vez por quadro */
+function enFilt(f){SC.it.f=f;enSync();enReq()}
+[['enSb','b'],['enSc','c'],['enSs','s'],['enSe','e'],['enSt','t']].forEach(([id,k])=>$(id).addEventListener('input',()=>{if(SC.it){SC.it.adj[k]=+$(id).value;enReq()}}));
+function enRestore(){SC.it.f='orig';SC.it.adj=ADJ0();enSync();enReq()}
+function enRe(){$('enh').classList.add('hidden');SC.reEnh=true;openAdjust(SC.it,SC.mode,SC.from,SC.real)}
+function enClose(){$('enh').classList.add('hidden');SC.it=null;document.body.style.overflow=$('vf').classList.contains('hidden')?'':'hidden'}
+function enCancel(){
+  const mode=SC.mode;enClose();
+  if(mode==='new')scNext(true);else{CAM.hold=false;SC.real=null}
 }
-function edSave(){
-  if(!E.cp)return;
-  const d=E.cp.getData(),n=E.cp.getImageData(),x=clamp(d.x/n.naturalWidth,0,.98),y=clamp(d.y/n.naturalHeight,0,.98);
-  E.it.cr={x,y,w:clamp(d.width/n.naturalWidth,.02,1-x),h:clamp(d.height/n.naturalHeight,.02,1-y)};
+function enCommit(next){
+  const it=SC.it;if(!it)return;
+  if(SC.mode==='edit'&&next==='done'){enCancel();return}                        /* “Cancelar” na edição de página existente */
+  SC.last={f:it.f,adj:{...it.adj}};
+  if(SC.mode==='new'){thumb(it);S.sc.push(it);R.sc()}
+  else{Object.assign(SC.real,it);thumb(SC.real);R.sc();toast('Página atualizada.')}
+  const mode=SC.mode;enClose();SC.real=null;
+  if(mode==='edit'){CAM.hold=false;return}
+  if(next==='done'){vfClose();scStep(3);return}
+  scNext();                                                                       /* adiciona e volta à câmera para a próxima página */
 }
-function edPrev(){clearTimeout(E.t);E.t=setTimeout(()=>{edChips();if(E.cp)E.cp.replace(edUrl(),true)},50)}
-function edFilt(f){E.it.f=f;edPrev()}
-$('edB').oninput=()=>{E.it.b=+$('edB').value;edPrev()};
-$('edK').oninput=()=>{E.it.c=+$('edK').value;edPrev()};
-function edAll(){if(!E.cp)return;const n=E.cp.getImageData();E.cp.setData({x:0,y:0,width:n.naturalWidth,height:n.naturalHeight})}
-function edRot(){const it=E.it,same=it.orig===it.src,r=rotC(it.src);it.orig=same?r:rotC(it.orig);it.src=r;it.cr={...FULL};edLoad()}
-function edClose(){
-  clearTimeout(E.t);if(E.cp){E.cp.destroy();E.cp=null}
-  $('ed').classList.add('hidden');$('scSt').textContent='';
-  document.body.style.overflow=$('vf').classList.contains('hidden')?'':'hidden';
-}
-function edOk(){
-  edSave();const it=E.it;E.last={f:it.f,b:it.b,c:it.c};
-  if(E.mode==='new'){thumb(it);S.sc.push(it);R.sc();edClose();scNext()}
-  else{Object.assign(E.real,it);thumb(E.real);R.sc();edClose();toast('Página atualizada.')}
-}
-function edNo(){const m=E.mode;edClose();if(m==='new')scNext(true)}
-async function edAuto(){
-  if(!E.cp)return;edSave();const it=E.it,st=$('scSt');
-  try{
-    st.textContent='Analisando documento…';await loadCV();await tick();
-    const q=detectQuad(it.src);st.textContent='';
-    if(!q){toast('Não foi possível detectar as bordas automaticamente. Ajuste o recorte manualmente.',1);return}
-    const n=E.cp.getImageData(),k=n.naturalWidth/it.src.width,xs=q.map(p=>p[0]*k),ys=q.map(p=>p[1]*k),x=Math.min(...xs),y=Math.min(...ys);
-    E.cp.setData({x,y,width:Math.max(...xs)-x,height:Math.max(...ys)-y});
-    toast('Bordas sugeridas. Ajuste a moldura ou use Perspectiva para endireitar.');
-  }catch(e){console.warn(e);st.textContent='';toast('Detecção automática indisponível ('+(navigator.onLine?'não foi possível carregar o OpenCV.js':'sem internet')+'). Ajuste o recorte manualmente.',1)}
-}
-async function edPersp(){
-  edSave();const it=E.it,st=$('scSt');
-  try{
-    st.textContent='Carregando OpenCV.js…';await loadCV();
-    let q=null;try{q=detectQuad(it.orig)}catch(e){}
-    st.textContent='';
-    if(await quadOpen(it,q,q?'Sugestão automática (experimental): confira e arraste os 4 pontos até os cantos da folha.':undefined))edLoad();
-  }catch(e){console.warn(e);st.textContent='';toast('Perspectiva indisponível ('+(navigator.onLine?'não foi possível carregar o OpenCV.js':'sem internet')+'). Use o enquadramento manual.',1)}
+function scAdjust(i){const o=S.sc[i];if(!o)return;openAdjust({...o,pts:clonePts(o.pts),det:clonePts(o.det),adj:{...o.adj}},'edit','pages',o)}
+function scEnhance(i){
+  const o=S.sc[i];if(!o)return;
+  SC.it={...o,pts:clonePts(o.pts),det:clonePts(o.det),adj:{...o.adj}};SC.mode='edit';SC.from='pages';SC.real=o;CAM.hold=true;openEnhance();
 }
 
-/* --- pré-visualização da ordem final --- */
+/* ---------- pré-visualização da ordem final ---------- */
 async function scPreview(){
   if(!S.sc.length)return toast('Não há páginas para visualizar.',1);
   $('ld').classList.remove('hidden');
@@ -973,7 +1203,7 @@ async function scPreview(){
     const h=[];
     for(let i=0;i<S.sc.length;i++){
       const p=S.sc[i];prog(`Preparando pré-visualização ${i+1}/${S.sc.length}`,(i+1)/S.sc.length);
-      h.push(`<figure><img src="${proc(p.src,p.cr,p,800).toDataURL('image/jpeg',.8)}" alt="Página ${i+1}" class="w-full rounded-lg bg-white shadow"><figcaption class="text-center text-sm mt-1 font-semibold">Página ${i+1} de ${S.sc.length}</figcaption></figure>`);
+      h.push(`<figure><img src="${pageRender(p,800).toDataURL('image/jpeg',.8)}" alt="Página ${i+1}" class="w-full rounded-lg bg-white shadow"><figcaption class="text-center text-sm mt-1 font-semibold">Página ${i+1} de ${S.sc.length}</figcaption></figure>`);
       await tick();
     }
     $('pvL').innerHTML=h.join('');$('pv').classList.remove('hidden');document.body.style.overflow='hidden';
@@ -981,12 +1211,13 @@ async function scPreview(){
 }
 function scPvClose(){$('pv').classList.add('hidden');$('pvL').innerHTML='';document.body.style.overflow=''}
 
-/* --- exportação: baixar e compartilhar --- */
+/* ---------- TELA 5: exportação ---------- */
 $('scName').oninput=()=>{nameDirty=true};
 ['scSz','scOr','scMg'].forEach(id=>$(id).onchange=()=>{X=null;$('scOr').disabled=$('scSz').value==='fit'});
+$('scQ').oninput=()=>{X=null;$('scQv').textContent=$('scQ').value};
 async function scBuild(){
-  const items=[],n=S.sc.length;
-  for(let i=0;i<n;i++){const p=S.sc[i];prog(`Aplicando filtros ${i+1}/${n}`,i/n*.5);items.push(await cvBytes(proc(p.src,p.cr,p,2200)));await tick()}
+  const items=[],n=S.sc.length,q=+$('scQ').value,maxDim=Math.round(1200+q*15);   /* qualidade ajusta a resolução e a compressão JPEG */
+  for(let i=0;i<n;i++){const p=S.sc[i];prog(`Processando página ${i+1} de ${n}`,i/n*.5);const c=pageRender(p,maxDim);items.push(await cvBytes(c,q/100));c.width=c.height=0;await tick()}
   X=await imgsToPdf(items,{size:$('scSz').value,orient:$('scOr').value,margin:+$('scMg').value,p0:.5});
 }
 $('scGo').onclick=function(){run(this,async()=>{
@@ -1006,21 +1237,20 @@ $('scShare').onclick=function(){run(this,async()=>{
     throw e;
   }
 })};
-/* --- ciclo de vida: limpeza completa ao sair/cancelar (permite reentrar sem F5) --- */
+
+/* ---------- ciclo de vida: limpeza completa ao sair/cancelar (permite reentrar sem F5) ---------- */
 function resetScanner(){
-  vfClose();                                             /* câmera: para todas as faixas do MediaStream */
-  clearTimeout(E.t);
-  if(E.cp){try{E.cp.destroy()}catch(e){}E.cp=null}       /* Cropper.js */
-  const im=$('edI');im.onload=null;im.removeAttribute('src');im.setAttribute('style','display:block;max-width:100%;max-height:100%');im.classList.remove('cropper-hidden');
-  im.parentNode.querySelectorAll('.cropper-container').forEach(n=>n.remove());
-  vfReset();$('qc').width=$('qc').height=0;
-  if(Q&&Q.res)Q.res(false);Q=null;                       /* editor de perspectiva pendente */
-  ['ed','pv','qd','ld'].forEach(id=>$(id).classList.add('hidden'));$('pvL').innerHTML='';
-  [...S.sc,E.it].filter(Boolean).forEach(it=>[it.src,it.orig].forEach(c=>{try{c.width=c.height=0}catch(e){}}));  /* libera memória dos canvas */
+  vfClose();CAM.hold=false;CAM.resume=false;CAM.mode='manual';CAM.facing='environment';CAM.wk=null;
+  $('vfMd').innerHTML='<i class="fa-solid fa-hand"></i> Manual';
+  clearTimeout(enRaf);enRaf=0;
+  ['adj','enh','pv','ld'].forEach(id=>$(id).classList.add('hidden'));$('pvL').innerHTML='';
+  const seen=new Set();
+  [...S.sc,SC.it].filter(Boolean).forEach(it=>[it.full,it.base].forEach(c=>{if(c&&!seen.has(c)){seen.add(c);try{c.width=c.height=0}catch(e){}}}));  /* libera a memória dos canvas */
+  ['adC','enV'].forEach(id=>{const c=$(id);c.width=c.height=0});$('adS').innerHTML='';$('adL').classList.add('hidden');
   S.sc=[];GQ=[];X=null;scSaved=false;nameDirty=false;
-  E.it=null;E.real=null;E.mode='new';E.src='vf';E.last={f:'orig',b:0,c:1};
-  $('scName').value='';$('scSz').value='fit';$('scOr').value='auto';$('scOr').disabled=true;$('scMg').value='0';
-  $('edB').value=0;$('edK').value=1;$('edA').classList.add('hidden');$('scSt').textContent='';$('scShNote').classList.add('hidden');
+  SC.it=null;SC.real=null;SC.mode='new';SC.from='cam';SC.drag=null;SC.reEnh=false;SC.last={f:'orig',adj:ADJ0()};
+  $('scName').value='';$('scSz').value='fit';$('scOr').value='auto';$('scOr').disabled=true;$('scMg').value='0';$('scQ').value=85;$('scQv').textContent='85';
+  $('enA').classList.add('hidden');$('scSt').textContent='';$('scShNote').classList.add('hidden');
   $('scCam').value='';$('scGal').value='';
   R.sc();scStep(1);document.body.style.overflow='';
 }
@@ -1028,8 +1258,6 @@ function scCancel(){
   if(S.sc.length&&!confirm('Descartar todas as páginas e recomeçar o scanner?'))return;
   resetScanner();toast('Scanner reiniciado.');
 }
-window.addEventListener('pagehide',vfClose);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VS){const v=$('vfV');if(v.paused)v.play().catch(()=>{})}});
 scCount();
 
 /* ---------- imagens -> PDF ---------- */
@@ -1153,11 +1381,38 @@ $('spGo').onclick=function(){run(this,async()=>{
   dl(await out.save(),nm('spN',S.sp.name+'_extraido'))})};
 
 /* ---------- editor visual de páginas ---------- */
+/* visualização ampliada de uma página (respeita a rotação atual); fecha por botão, clique fora ou Esc */
+let ogLbTok=0,ogLbFrom=null;
+async function ogView(i){
+  const x=S.og[i];if(!x||!S.ogDoc)return;
+  const tok=++ogLbTok,rot=((x.rot||0)%360),c=$('ogLbC');
+  ogLbFrom=document.activeElement;
+  $('ogLb').classList.remove('hidden');document.body.style.overflow='hidden';
+  c.style.visibility='hidden';$('ogLbS').classList.remove('hidden');
+  $('ogLbT').textContent=`Página ${i+1} (original: ${x.i+1})`+(rot?` · girada ${rot}°`:'');
+  $('ogLbX').focus();
+  try{
+    const p=await S.ogDoc.getPage(x.i+1),rotation=((p.rotate||0)+rot)%360,v1=p.getViewport({scale:1,rotation});
+    const fit=Math.min(innerWidth*.94/v1.width,innerHeight*.8/v1.height),dpr=Math.min(window.devicePixelRatio||1,2);
+    const sc=Math.min(Math.max(fit,.5)*dpr,4096/Math.max(v1.width,v1.height)),v=p.getViewport({scale:sc,rotation});
+    c.width=Math.round(v.width);c.height=Math.round(v.height);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await p.render({canvasContext:g,viewport:v}).promise;
+    if(tok!==ogLbTok)return;
+    c.style.visibility='visible';$('ogLbS').classList.add('hidden');
+  }catch(e){if(tok!==ogLbTok)return;console.warn(e);toast('Não foi possível ampliar a página.',1);ogViewClose()}
+}
+function ogViewClose(){
+  ogLbTok++;$('ogLb').classList.add('hidden');document.body.style.overflow='';
+  if(ogLbFrom&&document.contains(ogLbFrom)&&ogLbFrom.focus)ogLbFrom.focus();ogLbFrom=null;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ogLb').classList.contains('hidden')){e.preventDefault();ogViewClose()}});
 dz('ogD','ogIn',async fs=>{
   const f=fs[0];if(!f)return;
   try{
     const b=await ab(f);S.ogSrc=b;S.ogName=base(f);S.og=[];R.og();
     const doc=await pdfjsLib.getDocument({data:b.slice()}).promise;
+    if(S.ogDoc){try{S.ogDoc.destroy()}catch(e){}}S.ogDoc=doc;
     for(let i=1;i<=doc.numPages;i++){
       const p=await doc.getPage(i),v=p.getViewport({scale:.3}),c=document.createElement('canvas');
       c.width=v.width;c.height=v.height;
@@ -1692,8 +1947,8 @@ $('peGo').onclick=function(){run(this,async()=>{
 })};
 
 /* ---------- disponibilidade e conectividade ---------- */
-const DEPS={scan:['Cropper','PDFLib'],merge:['PDFLib'],split:['PDFLib'],organize:['PDFLib','pdfjsLib'],image:['PDFLib'],print:['PDFLib'],pdf2img:['pdfjsLib'],compress:['PDFLib','pdfjsLib'],edit:['PDFLib','pdfjsLib']};
-const DN={Cropper:'Cropper.js',PDFLib:'PDF-Lib',pdfjsLib:'PDF.js'};
+const DEPS={scan:['PDFLib'],merge:['PDFLib'],split:['PDFLib'],organize:['PDFLib','pdfjsLib'],image:['PDFLib'],print:['PDFLib'],pdf2img:['pdfjsLib'],compress:['PDFLib','pdfjsLib'],edit:['PDFLib','pdfjsLib']};
+const DN={PDFLib:'PDF-Lib',pdfjsLib:'PDF.js'};
 let loaded=document.readyState==='complete';
 const missing=id=>(DEPS[id]||[]).filter(d=>!window[d]).map(d=>DN[d]);
 const C_OK='bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',C_BAD='bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-200',C_WARN='bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',C_N='bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
@@ -1735,13 +1990,13 @@ const FAQ=[
 {c:0,t:null,q:'O que é o MarPDF?',a:'Uma central de ferramentas que roda no navegador: escanear documentos com a câmera, juntar PDFs, dividir/extrair páginas, organizar (reordenar, girar, excluir) páginas, converter imagens em PDF, converter PDF em imagens, comprimir PDFs e preparar PDFs para impressão.',k:'sobre ferramentas'},
 {c:0,t:null,q:'O MarPDF é gratuito? Preciso de conta ou login?',a:'É gratuito e não pede login, cadastro, senha, cartão nem assinatura. Não existe cobrança no código.',k:'gratis gratuito login cadastro conta senha preco'},
 {c:0,t:null,q:'O MarPDF funciona no celular?',a:'Sim. O layout foi feito para telas pequenas, com botões grandes e arrastar com toque pela alça ☰. Recursos de câmera dependem do aparelho e do navegador. Não preciso instalar nenhum programa: basta abrir a página.',k:'celular smartphone tablet instalar programa'},
-{c:1,t:null,q:'Preciso de internet para usar o MarPDF?',a:'Para abrir, sim: a página baixa bibliotecas de CDNs (Tailwind CSS, Font Awesome, PDF-Lib, PDF.js e Cropper.js). Depois de carregadas, as operações acontecem no próprio navegador e não usam a conexão. Como não há service worker nem cache offline próprio, ao fechar a página você precisará de internet para abri-la de novo, salvo cache do navegador, que não é garantido.',k:'offline sem internet sem conexao conexao rede'},
+{c:1,t:null,q:'Preciso de internet para usar o MarPDF?',a:'Para abrir, sim: a página baixa bibliotecas de CDNs (Tailwind CSS, Font Awesome, PDF-Lib, PDF.js e JSZip; o OpenCV.js só é baixado quando você usa a câmera ou a detecção de bordas). Depois de carregadas, as operações acontecem no próprio navegador e não usam a conexão. Como não há service worker nem cache offline próprio, ao fechar a página você precisará de internet para abri-la de novo, salvo cache do navegador, que não é garantido.',k:'offline sem internet sem conexao conexao rede'},
 {c:1,t:null,q:'Como saber se uma ferramenta funciona offline?',a:'Cada cartão e cada ferramenta mostram uma etiqueta (por exemplo, FUNCIONA OFFLINE ou PRECISA DE INTERNET PARA CARREGAR) calculada a partir das bibliotecas realmente carregadas. Abra “Disponibilidade desta ferramenta” para ver os detalhes. O indicador no topo mostra o estado geral.',k:'offline etiqueta disponibilidade biblioteca carregar'},
 {c:1,t:null,q:'Meus documentos são enviados para algum servidor?',a:'Não. PDFs e imagens são lidos e gerados no seu navegador. A rede é usada apenas para baixar as bibliotecas (e o OpenCV.js, se você ativar a detecção de bordas). O código não tem analytics nem rastreamento. O único dado guardado no aparelho é o tema claro/escuro (localStorage).',k:'privacidade servidor enviar upload seguranca local'},
 {c:1,t:null,q:'O arquivo original é alterado?',a:'Não. O MarPDF gera um arquivo novo para você baixar; o original continua intacto. No scanner, a foto original também é mantida mesmo depois do recorte e da correção de perspectiva.',k:'original alterado'},
 {c:2,t:'merge',q:'Como juntar dois ou mais PDFs?',a:'Abra “Juntar”, adicione os PDFs (arrastando ou tocando na área), veja o número de páginas de cada um, ordene pela alça ☰ ou pelas setas, remova o que não quiser, escolha o nome do arquivo e use “Pré-visualizar documento final” para conferir todas as páginas na ordem final e toque em “Unificar e baixar”. É preciso ao menos 2 PDFs.',k:'juntar unir mesclar merge'},
 {c:2,t:'split',q:'Como dividir um PDF ou extrair páginas?',a:'Abra “Dividir”, escolha o PDF (o total de páginas aparece) e digite os intervalos, por exemplo <b>1-3, 5, 8-10</b>. “8-” vai da página 8 até o fim. Páginas fora do limite ou intervalos inválidos geram uma mensagem de erro. As páginas escolhidas aparecem em miniaturas antes de extrair. O resultado é um único novo PDF com as páginas na ordem digitada.',k:'dividir extrair separar intervalo paginas'},
-{c:2,t:'organize',q:'Como reorganizar, girar ou excluir páginas?',a:'Em “Organizar”, escolha o PDF e aguarde as miniaturas. Arraste pela alça ☰ (ou, no computador, pela miniatura) para mudar a ordem: a página flutua sob o cursor até ser solta. use ⟳ para girar 90° (acumulativo) e 🗑 para excluir. O selo de cada página mostra a nova posição e a página original (ex.: “#2 · orig. 5”). Depois toque em “Salvar PDF”.',k:'organizar girar rodar excluir apagar ordem miniatura'},
+{c:2,t:'organize',q:'Como reorganizar, girar ou excluir páginas?',a:'Em “Organizar”, escolha o PDF e aguarde as miniaturas. Arraste pela alça ☰ (ou, no computador, pela miniatura) para mudar a ordem: a página flutua sob o cursor até ser solta. use 👁 para ampliar a página (na rotação atual), ⟳ para girar 90° (acumulativo) e 🗑 para excluir. O selo de cada página mostra a nova posição e a página original (ex.: “#2 · orig. 5”). Depois toque em “Salvar PDF”.',k:'organizar girar rodar excluir apagar ordem miniatura'},
 {c:2,t:'image',q:'Como converter imagens em PDF?',a:'Em “Imagens → PDF”, adicione PNG, JPG ou WEBP, reordene pela alça ☰, escolha folha (A4, Carta ou proporcional à imagem), orientação (retrato/paisagem) e margem de 0 a 50 mm, e converta. As imagens são convertidas internamente para JPEG (qualidade 90%, no máximo 2400 px no lado maior); transparência vira fundo branco.',k:'imagem png jpg jpeg webp converter foto'},
 {c:2,t:'print',q:'Como preparar um PDF para impressão?',a:'Em “Impressão”, escolha o PDF, a folha (A4 ou Carta), a margem de segurança em pontos (72 pt = 1 polegada) e o encaixe: “Conter” mantém a proporção; “Preencher” ocupa toda a área e pode cortar bordas. O MarPDF gera um novo PDF já ajustado; ele não controla a impressora nem abre a janela de impressão.',k:'imprimir impressao margem a4 carta escala'},
 {c:2,t:'pdf2img',q:'Como converter PDF em imagens?',a:'Em “PDF para imagens”, escolha o PDF, o formato (PNG ou JPG), a resolução (72 a 300 dpi) e, se quiser, as páginas (ex.: 1-3, 5; vazio = todas). Toque em “Converter em imagens” e baixe cada imagem ou todas em um ZIP. Cada página inteira vira uma imagem; a ferramenta não extrai imagens que já estavam dentro do PDF. Páginas muito grandes são limitadas a 6000 px no lado maior.',k:'pdf para imagem png jpg converter zip paginas'},
@@ -1751,12 +2006,13 @@ const FAQ=[
 {c:2,t:'edit',q:'Como adicionar texto, imagem, assinatura, realce ou desenho ao PDF?',a:'Use as ferramentas <b>Texto</b> (toque na página e digite), <b>Imagem</b> (escolha um arquivo e ajuste posição e tamanho), <b>Assinatura</b> (desenhe no quadro e posicione), <b>Realçar</b> (arraste um retângulo translúcido) e <b>Desenhar</b> (à mão livre). “Desfazer” (Ctrl+Z) desfaz as adições e exclusões; o arquivo original não é alterado.',k:'adicionar texto imagem assinatura realcar desenhar escrever'},
 {c:4,t:'edit',q:'Como funciona a edição de um texto que já existe no PDF? É seguro?',a:'O MarPDF cobre o texto original com a cor do fundo e escreve o novo texto por cima, usando uma fonte padrão (Helvetica, Times ou Courier) parecida com a original. O conteúdo antigo continua dentro do arquivo, apenas escondido: não use para ocultar dados sigilosos. Em PDFs digitalizados (só imagem) não há texto para editar; use a ferramenta Texto. Texto girado e desenhos vetoriais não são detectados, e caracteres fora do alfabeto latino básico podem sair como “?”.',k:'seguro cobrir original sigilo redacao digitalizado fonte'},
 {c:2,t:null,q:'Como baixar o resultado?',a:'Ao terminar, o navegador baixa o arquivo pronto automaticamente. Se nada aparecer, procure na pasta de downloads e confira se o navegador não bloqueou o download.',k:'baixar download arquivo pronto salvar'},
-{c:3,t:'scan',q:'Como escanear documentos com a câmera?',a:'Toque em “Abrir câmera” (visor ao vivo) ou em “Câmera nativa” / “Da galeria”. Cada foto abre na hora no editor: ajuste a moldura, escolha o filtro (Original, Magic Color, Documento P&amp;B ou Escala de cinza), gire se precisar e toque em “Confirmar Página ➔”. A câmera volta sozinha para a próxima página, com o contador “📸 N Páginas Digitalizadas”. Ao terminar, toque em “Concluir / Ver Todas as Páginas”.',k:'scanner escanear camera foto recorte filtro passos'},
-{c:3,t:'scan',q:'Como reordenar, excluir ou editar páginas depois?',a:'Na tela de páginas, arraste pela alça ☰ para reordenar, use a lixeira para excluir e o ícone de lápis para reabrir o editor de uma página (recorte, filtro, rotação, brilho e contraste). “Aplicar este filtro a todas as páginas” muda todas de uma vez, “Adicionar fotos” acrescenta páginas ao lote e “Pré-visualizar ordem final” mostra o documento na ordem em que será gerado.',k:'adicionar mais paginas reordenar excluir ordem editar lote filtro todas'},
-{c:3,t:'scan',q:'Como exportar e compartilhar o PDF do scanner?',a:'Em “Exportar”, defina o nome (padrão Documento_ano-mês-dia_hora), o tamanho da página (proporcional, A4 ou Carta), a orientação e as margens (sem margem, estreita de 5 mm ou padrão de 10 mm). Use “Salvar e Baixar PDF” ou “Compartilhar PDF”, que usa o compartilhamento nativo do aparelho (WhatsApp, e-mail e outros). Se o navegador não permitir compartilhar arquivos, o botão fica desativado e você pode baixar o PDF.',k:'exportar compartilhar whatsapp email nome margem a4 carta baixar share'},
-{c:3,t:'scan',q:'Como usar o Automático e a Perspectiva?',a:'Ambos são opcionais e experimentais. “Automático” procura a folha e posiciona a moldura sobre ela. “Perspectiva” mostra 4 pontos arrastáveis sobre a foto original e, ao confirmar, endireita a imagem. As duas carregam o OpenCV.js sob demanda (precisa de internet na primeira vez) e nada é aplicado sem a sua confirmação. A foto original é mantida.',k:'deteccao automatica bordas experimental perspectiva opencv endireitar'},
-{c:3,t:'scan',q:'O que fazer se o scanner não detectar a folha?',a:'Aparece a mensagem “Não foi possível detectar as bordas automaticamente. Ajuste o recorte manualmente.”. Basta arrastar a moldura (ela “gruda” nas bordas da foto quando chega perto) ou usar “Perspectiva” e posicionar os 4 cantos. Ajudam: fundo mais escuro que o papel, boa iluminação e a folha inteira visível.',k:'falhou nao detectou borda folha'},
-{c:3,t:'scan',q:'Por que a câmera não funciona?',a:'O visor ao vivo exige permissão da câmera e, em geral, endereço HTTPS (ou localhost). Se não abrir, use “Câmera nativa”, que chama a câmera do aparelho (e, ao confirmar cada página, abre a câmera de novo), ou “Da galeria”. Verifique também as permissões do navegador.',k:'camera permissao nao abre https visor'},
+{c:3,t:'scan',q:'Como escanear documentos com a câmera?',a:'O scanner segue cinco telas. <b>1. Câmera:</b> “Abrir câmera” mostra o vídeo ao vivo com uma moldura sobre o documento; capture manualmente ou use o modo Automático. <b>2. Ajuste:</b> arraste os 4 cantos (a lupa mostra a região ampliada) e confirme. <b>3. Aprimoramento:</b> escolha o filtro (Original, Cinza, P&amp;B, Alto contraste ou Documento colorido) e ajuste brilho, contraste, nitidez, exposição e a intensidade do P&amp;B. <b>4. Páginas:</b> reordene, duplique, exclua ou reabra cada página. <b>5. Exportar:</b> tamanho, orientação, margens, qualidade e nome, e “Salvar e Baixar PDF”.',k:'scanner escanear camera foto recorte filtro passos telas'},
+{c:3,t:'scan',q:'Como funciona a detecção do documento e a captura automática?',a:'O MarPDF analisa o vídeo (em resolução reduzida, cerca de 6 vezes por segundo) com o OpenCV.js, procura um quadrilátero de 4 cantos e desenha a moldura: amarela quando encontra o documento e verde quando ele está bem enquadrado. No modo Automático, a foto só é tirada depois de cerca de 1,2 s com cantos estáveis, área mínima, iluminação razoável e imagem nítida; uma barra mostra a contagem e há um intervalo de bloqueio após cada foto. O limite de nitidez é uma estimativa e pode precisar de ajuste em alguns documentos.',k:'deteccao automatica captura bordas opencv moldura verde autocaptura'},
+{c:3,t:'scan',q:'Como ajustar os cantos e corrigir a perspectiva?',a:'Após a captura, arraste cada um dos 4 pontos (mouse ou toque). O app não deixa o quadrilátero ficar cruzado, côncavo ou sair da imagem. “Redefinir” volta aos cantos detectados, “Girar” gira a foto em 90° e, ao confirmar, o documento é endireitado como se fosse fotografado de frente. Sem OpenCV.js, a correção usa um método alternativo em JavaScript, mais lento.',k:'cantos perspectiva lupa ajustar endireitar redefinir girar'},
+{c:3,t:'scan',q:'Os filtros alteram a foto original?',a:'Não. Os filtros e ajustes são aplicados sempre a partir da imagem já endireitada, sem acumular efeitos: dá para trocar de filtro ou usar “Restaurar” sem perder qualidade. O arquivo original da foto também é mantido para reajustar os cantos.',k:'filtro nao destrutivo restaurar brilho contraste nitidez exposicao preto e branco'},
+{c:3,t:'scan',q:'Como reordenar, duplicar ou excluir páginas?',a:'Na tela de páginas, arraste pela alça ☰ para reordenar (a página flutua sob o cursor), use ⬚ para reajustar os cantos, a varinha para filtros e ajustes, o ícone de cópia para duplicar e a lixeira para excluir. “Adicionar pela câmera” acrescenta páginas ao mesmo documento sem perder as já digitalizadas.',k:'reordenar duplicar excluir adicionar paginas lote'},
+{c:3,t:'scan',q:'Como exportar e compartilhar o PDF do scanner?',a:'Em “Exportar”, defina nome, tamanho da página (proporcional, A4 ou Carta), orientação, margens e qualidade da imagem (menor qualidade = arquivo menor). Use “Salvar e Baixar PDF” ou “Compartilhar PDF”, que usa o compartilhamento nativo do aparelho, quando o navegador permite compartilhar arquivos.',k:'exportar compartilhar whatsapp email nome margem a4 carta qualidade baixar'},
+{c:3,t:'scan',q:'O que fazer se o scanner não detectar a folha ou a câmera não abrir?',a:'Se as bordas não forem encontradas, aparece a moldura manual e você ajusta os 4 cantos; ajudam fundo contrastante, boa luz (use a lanterna, se disponível) e a folha inteira visível. Se a câmera não abrir, verifique a permissão do navegador: o visor ao vivo exige HTTPS ou localhost. Alternativas: “Câmera nativa” e “Da galeria”. A câmera é liberada ao sair do scanner.',k:'falhou nao detectou borda folha camera permissao nao abre https lanterna'},
 {c:4,t:null,q:'Por que meu arquivo não abre?',a:'O PDF pode estar corrompido ou exigir senha para abrir; PDFs com senha podem não funcionar. Tente abrir o arquivo em outro programa para conferir e use uma cópia sem senha.',k:'arquivo nao abre erro corrompido senha invalido'},
 {c:4,t:null,q:'O que acontece se eu fechar a página durante o processamento?',a:'A operação é interrompida e nada é salvo. Os arquivos originais não são afetados e nada foi enviado a servidores. Basta refazer a operação.',k:'fechar pagina processamento perder'},
 {c:4,t:null,q:'Posso usar documentos grandes?',a:'O código não impõe um limite fixo, mas tudo usa a memória do aparelho. PDFs com muitas páginas demoram mais (principalmente em “Organizar”, que desenha miniaturas) e podem travar celulares mais simples. Se acontecer, divida o PDF antes.',k:'grande pesado lento travar memoria'},
